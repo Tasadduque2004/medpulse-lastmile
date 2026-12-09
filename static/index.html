@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="theme-color" content="#0b1f3a" />
-  <title>MedPulse AI | Last-Mile Medicine Stockout Prevention App</title>
+  <meta name="theme-color" content="#09192f" />
+  <title>MedPulse AI | Last-Mile Medicine Stockout Prevention</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="stylesheet" href="./styles.css" />
@@ -14,45 +14,52 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="logo-dot" aria-hidden="true"></span>
+      <div class="logo-mark" aria-hidden="true">+</div>
       <div>
         <h1>MedPulse AI</h1>
-        <p class="subtitle">Last-Mile Medicine Stockout Prevention &amp; Firebase Cloud Sync</p>
+        <p class="subtitle">Predictive Last-Mile Stockout Prevention &amp; Cold-Chain Command</p>
       </div>
     </div>
+
     <div class="header-controls">
       <div class="persona-box">
-        <label for="persona-select">Role</label>
+        <label for="persona-select">Active Persona</label>
         <select id="persona-select" aria-label="Select user persona">
           <option value="state_coordinator">State Emergency Coordinator</option>
           <option value="cold_chain_officer">District Cold-Chain Officer</option>
           <option value="phc_pharmacist">Rural PHC Pharmacist</option>
         </select>
       </div>
-      <span id="storage-badge" class="badge" aria-live="polite">Initializing...</span>
-      <button id="open-auth-btn" type="button" class="btn-auth">Sign In with Gmail / Email</button>
+
+      <span id="storage-badge" class="badge" aria-live="polite">Connecting...</span>
+
+      <button id="open-auth-btn" type="button" class="btn-auth">Sign In (Gmail / Email)</button>
+
       <div id="user-pill" class="user-pill hidden">
         <span id="user-avatar" class="avatar" aria-hidden="true">M</span>
-        <span id="user-email-label"></span>
-        <button id="logout-btn" type="button" class="btn-logout" aria-label="Sign out">Logout</button>
+        <span id="user-email-label" class="user-email-text"></span>
+        <button id="backup-now-btn" type="button" class="btn-mini" title="Save snapshot to Firebase Cloud">Backup</button>
+        <button id="restore-btn" type="button" class="btn-mini" title="Restore snapshot from Firebase Cloud">Restore</button>
+        <button id="logout-btn" type="button" class="btn-mini danger" aria-label="Sign out">Exit</button>
       </div>
     </div>
   </header>
 
+  <!-- Gmail / Email Login Modal -->
   <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
     <div class="modal-card">
       <button id="close-auth-btn" type="button" class="modal-close" aria-label="Close login modal">&times;</button>
       <div class="modal-brand">
-        <span class="logo-dot" aria-hidden="true"></span>
-        <h2 id="auth-title">MedPulse Cloud Account</h2>
+        <div class="logo-mark sm" aria-hidden="true">+</div>
+        <h2 id="auth-title">Cloud Sync &amp; Account</h2>
       </div>
-      <p class="modal-sub">Sign in with your Google (Gmail) or Email to automatically backup &amp; restore clinic inventory on Firebase Cloud.</p>
+      <p class="modal-sub">Sign in with Gmail or Email to sync clinic stock backups to Firebase Firestore.</p>
 
       <button id="google-login-btn" type="button" class="btn-google full-width">
         <span aria-hidden="true">G</span> Continue with Google (Gmail)
       </button>
 
-      <div class="divider"><span>or use Email &amp; Password</span></div>
+      <div class="divider"><span>or Email &amp; Password</span></div>
 
       <div class="auth-tabs" role="tablist">
         <button id="tab-login" type="button" class="tab-btn active" role="tab" aria-selected="true">Sign In</button>
@@ -61,7 +68,7 @@
 
       <form id="auth-form" class="auth-form">
         <div class="field">
-          <label for="auth-email">Gmail / Clinic Email</label>
+          <label for="auth-email">Email Address</label>
           <input id="auth-email" type="email" autocomplete="email" placeholder="pharmacist@gmail.com" required />
         </div>
         <div class="field">
@@ -73,107 +80,207 @@
           <input id="auth-clinic" type="text" placeholder="e.g. Rampur Rural PHC" />
         </div>
         <div id="auth-error" class="auth-error" role="alert"></div>
-        <button id="auth-submit-btn" type="submit" class="btn-primary full-width">Sign In &amp; Sync Cloud</button>
+        <button id="auth-submit-btn" type="submit" class="btn-primary full-width">Sign In</button>
       </form>
 
-      <div class="divider"><span>or instant preview</span></div>
+      <div class="divider"><span>quick evaluation</span></div>
       <button id="demo-login-btn" type="button" class="btn-demo full-width">1-Click Demo Clinic Sign-In</button>
     </div>
   </div>
 
-  <main id="main-content" class="container">
-    <section class="backup-bar" aria-label="Cloud Backup Status">
-      <div class="backup-info">
-        <span class="sync-indicator" id="sync-dot" aria-hidden="true"></span>
-        <div>
-          <strong id="backup-status-title">Cloud Backup Ready (Sign in to Sync)</strong>
-          <p id="backup-status-sub" class="muted-inline">Sign in with Gmail or Email to auto-backup stock transfers to Firebase Firestore.</p>
+  <!-- Add Clinic Stock Modal -->
+  <div id="add-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-title">
+    <div class="modal-card">
+      <button id="close-add-btn" type="button" class="modal-close" aria-label="Close modal">&times;</button>
+      <h2 id="add-title">Log Rural Clinic Medicine Stock</h2>
+      <p class="modal-sub">Add a last-mile facility to evaluate stockout horizon in real time.</p>
+      <form id="add-form" class="auth-form">
+        <div class="field">
+          <label for="new-clinic">Clinic Name</label>
+          <input id="new-clinic" type="text" placeholder="e.g. Chitrakoot Forest PHC" required />
         </div>
-      </div>
-      <div class="backup-actions">
-        <button id="backup-now-btn" type="button" class="btn-primary" disabled>Backup Now</button>
-        <button id="restore-btn" type="button" class="btn-secondary-outline" disabled>Restore Backup</button>
-      </div>
-    </section>
+        <div class="two-col">
+          <div class="field">
+            <label for="new-district">District</label>
+            <input id="new-district" type="text" placeholder="Chitrakoot" required />
+          </div>
+          <div class="field">
+            <label for="new-med">Medicine</label>
+            <input id="new-med" type="text" placeholder="Insulin Glargine" required />
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="new-stock">Current Stock</label>
+            <input id="new-stock" type="number" min="0" value="14" required />
+          </div>
+          <div class="field">
+            <label for="new-burn">Daily Usage</label>
+            <input id="new-burn" type="number" min="1" step="0.5" value="6" required />
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="field">
+            <label for="new-lead">Lead Time (Days)</label>
+            <input id="new-lead" type="number" min="1" step="0.5" value="4" required />
+          </div>
+          <div class="field checkbox-inline">
+            <input id="new-cold" type="checkbox" />
+            <label for="new-cold">Cold-Chain (2-8&deg;C)</label>
+          </div>
+        </div>
+        <button type="submit" class="btn-primary full-width">Add &amp; Predict Risk</button>
+      </form>
+    </div>
+  </div>
 
+  <main id="main-content" class="container">
     <section aria-labelledby="kpi-heading" class="kpi-grid">
       <h2 id="kpi-heading" class="sr-only">Network Risk Summary</h2>
       <article class="kpi-card critical">
-        <span class="kpi-label">Critical (&le; 3 Days)</span>
+        <div class="kpi-top">
+          <span class="kpi-label">Critical Stockouts (&le; 3d)</span>
+          <span class="kpi-tag danger">Action Now</span>
+        </div>
         <strong id="kpi-critical" class="kpi-value">0</strong>
+        <span class="kpi-sub">Immediate transfer or emergency dispatch</span>
       </article>
       <article class="kpi-card warning">
-        <span class="kpi-label">Warning (Reorder Zone)</span>
+        <div class="kpi-top">
+          <span class="kpi-label">Reorder Warning Zone</span>
+          <span class="kpi-tag warn">Monitor</span>
+        </div>
         <strong id="kpi-warning" class="kpi-value">0</strong>
+        <span class="kpi-sub">Below dynamic safety reorder point</span>
       </article>
       <article class="kpi-card cold">
-        <span class="kpi-label">Cold-Chain At Risk</span>
+        <div class="kpi-top">
+          <span class="kpi-label">Cold-Chain At Risk</span>
+          <span class="kpi-tag info">2-8&deg;C</span>
+        </div>
         <strong id="kpi-cold" class="kpi-value">0</strong>
+        <span class="kpi-sub">Insulin, Oxytocin &amp; Anti-Venom</span>
       </article>
       <article class="kpi-card healthy">
-        <span class="kpi-label">Healthy Supply</span>
+        <div class="kpi-top">
+          <span class="kpi-label">Surplus Donor Hubs</span>
+          <span class="kpi-tag ok">Ready</span>
+        </div>
         <strong id="kpi-healthy" class="kpi-value">0</strong>
+        <span class="kpi-sub">Available for peer redistribution</span>
       </article>
     </section>
 
     <section class="panel simulator-panel" aria-labelledby="sim-heading">
-      <h2 id="sim-heading">Crisis &amp; Outbreak Scenario Simulator</h2>
+      <div class="sim-header">
+        <div>
+          <h2 id="sim-heading">Outbreak &amp; Supply Disruption Simulator</h2>
+          <p class="panel-sub">Stress-test rural supply chains before stockouts occur</p>
+        </div>
+        <div class="preset-group" role="group" aria-label="Crisis Presets">
+          <button type="button" class="preset-btn active" data-preset="normal">Normal Baseline</button>
+          <button type="button" class="preset-btn" data-preset="monsoon">Monsoon Floods</button>
+          <button type="button" class="preset-btn" data-preset="outbreak">Dengue Surge</button>
+          <button type="button" class="preset-btn" data-preset="blackout">Cold-Chain Outage</button>
+        </div>
+      </div>
+
       <div class="sim-controls">
         <div class="control-group">
-          <label for="demand-slider">Seasonal / Outbreak Demand: <strong id="demand-val">1.0x</strong></label>
+          <label for="demand-slider">Demand Multiplier: <strong id="demand-val">1.0x</strong></label>
           <input type="range" id="demand-slider" min="0.8" max="2.5" step="0.1" value="1.0" />
         </div>
         <div class="control-group">
-          <label for="delay-slider">Monsoon / Road Supply Delay: <strong id="delay-val">0 days</strong></label>
+          <label for="delay-slider">Road / Transit Delay: <strong id="delay-val">0 days</strong></label>
           <input type="range" id="delay-slider" min="0" max="7" step="1" value="0" />
         </div>
-        <div class="control-group checkbox-group">
+        <label class="toggle-pill" for="cold-disruption">
           <input type="checkbox" id="cold-disruption" />
-          <label for="cold-disruption">Simulate Power / Cold-Chain Disruption</label>
-        </div>
+          <span>Power / Cold-Chain Failure (+25% spoilage)</span>
+        </label>
       </div>
     </section>
 
     <div class="workspace-grid">
-      <section class="panel table-panel" aria-labelledby="inventory-heading">
-        <div class="panel-header">
-          <h2 id="inventory-heading">Live Last-Mile Stockout Predictions</h2>
-          <div id="toast-region" class="toast" role="status" aria-live="polite"></div>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Risk</th>
-                <th scope="col">Clinic &amp; District</th>
-                <th scope="col">Essential Medicine</th>
-                <th scope="col">Stock / ROP</th>
-                <th scope="col">Days Left</th>
-                <th scope="col">Prevention Action</th>
-              </tr>
-            </thead>
-            <tbody id="inventory-body"></tbody>
-          </table>
-        </div>
-      </section>
+      <div class="left-stack">
+        <!-- Predictive Horizon Chart -->
+        <section class="panel" aria-labelledby="chart-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="chart-heading">Stockout Horizon vs. Delivery Lead Time</h2>
+              <p class="panel-sub">Red bars indicate stock will run out before next shipment arrives</p>
+            </div>
+            <div class="toolbar-actions">
+              <button id="open-add-btn" type="button" class="btn-outline">+ Add Clinic</button>
+              <button id="export-csv-btn" type="button" class="btn-outline">Export CSV</button>
+            </div>
+          </div>
+          <div id="horizon-chart" class="horizon-chart" aria-live="polite"></div>
+        </section>
 
-      <aside class="panel assistant-panel" aria-labelledby="assistant-heading">
-        <h2 id="assistant-heading">Stockout Prevention AI Assistant</h2>
-        <p id="assistant-engine" class="muted">Persona-aware decision support</p>
-        <div class="quick-prompts">
-          <button type="button" class="chip" data-prompt="Which clinics face critical stockouts in the next 72 hours?">Critical 72h Alerts</button>
-          <button type="button" class="chip" data-prompt="Recommend peer-to-peer stock transfers from surplus hubs.">Smart Transfers</button>
-          <button type="button" class="chip" data-prompt="Check cold-chain vaccine and insulin risk status.">Cold-Chain Triage</button>
-        </div>
-        <div id="chat-log" class="chat-log" aria-live="polite"></div>
-        <form id="chat-form" class="chat-form">
-          <label for="chat-input" class="sr-only">Ask the prevention assistant</label>
-          <input id="chat-input" type="text" placeholder="Ask about stockouts, transfers, or cold-chain..." required />
-          <button type="submit" class="btn-primary">Ask AI</button>
-        </form>
+        <!-- Inventory Table -->
+        <section class="panel table-panel" aria-labelledby="inventory-heading">
+          <div class="panel-header">
+            <div>
+              <h2 id="inventory-heading">Last-Mile Facility Triage</h2>
+              <div id="toast-region" class="toast" role="status" aria-live="polite"></div>
+            </div>
+            <div class="filter-bar">
+              <input id="search-input" type="search" placeholder="Search clinic or medicine..." aria-label="Search clinics or medicines" />
+              <select id="risk-filter" aria-label="Filter by risk level">
+                <option value="ALL">All Risks</option>
+                <option value="CRITICAL">Critical Only</option>
+                <option value="WARNING">Warning Only</option>
+                <option value="COLD">Cold-Chain</option>
+              </select>
+            </div>
+          </div>
 
-        <h3 class="audit-title">Firebase Audit Trail</h3>
-        <ul id="audit-list" class="audit-list"></ul>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Risk</th>
+                  <th scope="col">Clinic &amp; District</th>
+                  <th scope="col">Medicine</th>
+                  <th scope="col">Stock / ROP</th>
+                  <th scope="col">Horizon</th>
+                  <th scope="col">Recommended Action</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="right-stack">
+        <section class="panel assistant-panel" aria-labelledby="assistant-heading">
+          <div class="assistant-head">
+            <div>
+              <h2 id="assistant-heading">MedPulse AI Co-Pilot</h2>
+              <p id="assistant-engine" class="panel-sub">Context-aware prevention assistant</p>
+            </div>
+            <span id="persona-pill" class="persona-badge">State Coordinator</span>
+          </div>
+
+          <div id="quick-prompts" class="quick-prompts"></div>
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+
+          <form id="chat-form" class="chat-form">
+            <label for="chat-input" class="sr-only">Ask the prevention assistant</label>
+            <input id="chat-input" type="text" placeholder="Ask e.g. 'Who runs out in 48h?' or 'Plan transfers'..." required />
+            <button type="submit" class="btn-primary">Ask AI</button>
+          </form>
+        </section>
+
+        <section class="panel audit-panel" aria-labelledby="audit-heading">
+          <div class="panel-header">
+            <h2 id="audit-heading">Dispatch &amp; Cloud Audit Log</h2>
+            <span id="backup-mini-status" class="muted-small">Local + Cloud Ready</span>
+          </div>
+          <ul id="audit-list" class="audit-list"></ul>
+        </section>
       </aside>
     </div>
   </main>

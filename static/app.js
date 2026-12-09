@@ -1,14 +1,39 @@
 const SEED_ITEMS = [
   { id: "phc-rampur-insulin", clinic_name: "Rampur Rural PHC", district: "Barabanki", distance_km_from_hub: 68, medicine_name: "Insulin Glargine", category: "Chronic Care", cold_chain_required: true, current_stock: 22, daily_consumption: 11, lead_time_days: 4, safety_stock: 20, unit: "vials" },
   { id: "chc-sitapur-insulin", clinic_name: "Sitapur District Hub", district: "Sitapur", distance_km_from_hub: 12, medicine_name: "Insulin Glargine", category: "Chronic Care", cold_chain_required: true, current_stock: 240, daily_consumption: 12, lead_time_days: 2, safety_stock: 30, unit: "vials" },
-  { id: "phc-kheri-oxytocin", clinic_name: "Lakhimpur Last-Mile Subcenter", district: "Kheri", distance_km_from_hub: 94, medicine_name: "Oxytocin Injection", category: "Maternal Health", cold_chain_required: true, current_stock: 18, daily_consumption: 7.5, lead_time_days: 5, safety_stock: 18, unit: "ampoules" },
+  { id: "phc-kheri-oxytocin", clinic_name: "Lakhimpur Subcenter", district: "Kheri", distance_km_from_hub: 94, medicine_name: "Oxytocin Injection", category: "Maternal Health", cold_chain_required: true, current_stock: 18, daily_consumption: 7.5, lead_time_days: 5, safety_stock: 18, unit: "ampoules" },
   { id: "chc-lucknow-oxytocin", clinic_name: "Bakshi Ka Talab CHC", district: "Lucknow", distance_km_from_hub: 18, medicine_name: "Oxytocin Injection", category: "Maternal Health", cold_chain_required: true, current_stock: 190, daily_consumption: 8, lead_time_days: 2, safety_stock: 24, unit: "ampoules" },
-  { id: "phc-bahraich-ors", clinic_name: "Nanpara Flood-Belt PHC", district: "Bahraich", distance_km_from_hub: 85, medicine_name: "ORS Sachets (WHO Formula)", category: "Pediatric / Waterborne", cold_chain_required: false, current_stock: 95, daily_consumption: 32, lead_time_days: 4.5, safety_stock: 80, unit: "sachets" },
-  { id: "hub-gonda-ors", clinic_name: "Gonda Regional Warehouse", district: "Gonda", distance_km_from_hub: 15, medicine_name: "ORS Sachets (WHO Formula)", category: "Pediatric / Waterborne", cold_chain_required: false, current_stock: 920, daily_consumption: 40, lead_time_days: 2, safety_stock: 100, unit: "sachets" },
-  { id: "phc-unnao-amox", clinic_name: "Safipur Village Clinic", district: "Unnao", distance_km_from_hub: 52, medicine_name: "Amoxicillin 500mg", category: "Essential Antibiotic", cold_chain_required: false, current_stock: 160, daily_consumption: 25, lead_time_days: 3, safety_stock: 60, unit: "strips" },
-  { id: "phc-shravasti-antivenom", clinic_name: "Bhinga Forest Edge PHC", district: "Shravasti", distance_km_from_hub: 110, medicine_name: "Polyvalent Anti-Snake Venom", category: "Emergency Trauma", cold_chain_required: true, current_stock: 6, daily_consumption: 2.2, lead_time_days: 5, safety_stock: 8, unit: "vials" },
-  { id: "hub-ayodhya-antivenom", clinic_name: "Ayodhya Medical Depot", district: "Ayodhya", distance_km_from_hub: 10, medicine_name: "Polyvalent Anti-Snake Venom", category: "Emergency Trauma", cold_chain_required: true, current_stock: 75, daily_consumption: 2, lead_time_days: 1.5, safety_stock: 12, unit: "vials" }
+  { id: "phc-bahraich-ors", clinic_name: "Nanpara Flood PHC", district: "Bahraich", distance_km_from_hub: 85, medicine_name: "ORS Sachets (WHO)", category: "Waterborne", cold_chain_required: false, current_stock: 95, daily_consumption: 32, lead_time_days: 4.5, safety_stock: 80, unit: "sachets" },
+  { id: "hub-gonda-ors", clinic_name: "Gonda Regional Hub", district: "Gonda", distance_km_from_hub: 15, medicine_name: "ORS Sachets (WHO)", category: "Waterborne", cold_chain_required: false, current_stock: 920, daily_consumption: 40, lead_time_days: 2, safety_stock: 100, unit: "sachets" },
+  { id: "phc-unnao-amox", clinic_name: "Safipur Village Clinic", district: "Unnao", distance_km_from_hub: 52, medicine_name: "Amoxicillin 500mg", category: "Antibiotic", cold_chain_required: false, current_stock: 160, daily_consumption: 25, lead_time_days: 3, safety_stock: 60, unit: "strips" },
+  { id: "phc-shravasti-antivenom", clinic_name: "Bhinga Forest PHC", district: "Shravasti", distance_km_from_hub: 110, medicine_name: "Anti-Snake Venom", category: "Emergency", cold_chain_required: true, current_stock: 6, daily_consumption: 2.2, lead_time_days: 5, safety_stock: 8, unit: "vials" },
+  { id: "hub-ayodhya-antivenom", clinic_name: "Ayodhya Medical Depot", district: "Ayodhya", distance_km_from_hub: 10, medicine_name: "Anti-Snake Venom", category: "Emergency", cold_chain_required: true, current_stock: 75, daily_consumption: 2, lead_time_days: 1.5, safety_stock: 12, unit: "vials" }
 ];
+
+const PERSONA_PROMPTS = {
+  state_coordinator: [
+    { label: "72h Critical Triage", prompt: "Which clinics face critical stockouts in the next 72 hours?" },
+    { label: "Peer Rebalance Plan", prompt: "Recommend peer-to-peer stock transfers from surplus hubs." },
+    { label: "Surge Readiness", prompt: "Give me an executive network readiness briefing." },
+  ],
+  cold_chain_officer: [
+    { label: "2-8C Risk Audit", prompt: "Check cold-chain insulin, oxytocin and anti-venom risk status." },
+    { label: "Carrier Dispatch", prompt: "Which cold-chain clinics need urgent ice-lined transfers?" },
+    { label: "Power Outage Impact", prompt: "What happens if cold-chain disruption hits today?" },
+  ],
+  phc_pharmacist: [
+    { label: "Immediate Rationing", prompt: "Which medicines at rural PHCs are critical right now?" },
+    { label: "Request Emergency Stock", prompt: "Which surplus hub can send emergency stock fastest?" },
+    { label: "Daily Dispensing Plan", prompt: "Give me a pharmacist priority checklist for today." },
+  ],
+};
+
+const PRESETS = {
+  normal: { demand: 1.0, delay: 0, cold: false },
+  monsoon: { demand: 1.4, delay: 4, cold: false },
+  outbreak: { demand: 2.0, delay: 2, cold: false },
+  blackout: { demand: 1.2, delay: 2, cold: true },
+};
 
 const IS_STATIC_HOST = window.location.hostname.endsWith("github.io") || window.location.protocol === "file:";
 
@@ -28,9 +53,10 @@ const state = {
   persona: "state_coordinator",
   token: localStorage.getItem("medpulse_token") || null,
   email: localStorage.getItem("medpulse_email") || null,
-  uid: localStorage.getItem("medpulse_uid") || null,
   lastBackup: localStorage.getItem("medpulse_backup") || null,
   authMode: "login",
+  search: "",
+  riskFilter: "ALL",
   items: JSON.parse(localStorage.getItem("medpulse_items") || "null") || structuredClone(SEED_ITEMS),
   logs: JSON.parse(localStorage.getItem("medpulse_logs") || "[]"),
   simulation: { demand_multiplier: 1.0, lead_time_delay_days: 0, cold_chain_disruption: false },
@@ -38,19 +64,25 @@ const state = {
 
 const els = {
   persona: document.getElementById("persona-select"),
+  personaPill: document.getElementById("persona-pill"),
   badge: document.getElementById("storage-badge"),
   demandSlider: document.getElementById("demand-slider"),
   demandVal: document.getElementById("demand-val"),
   delaySlider: document.getElementById("delay-slider"),
   delayVal: document.getElementById("delay-val"),
   coldCheck: document.getElementById("cold-disruption"),
+  horizonChart: document.getElementById("horizon-chart"),
   tbody: document.getElementById("inventory-body"),
   toast: document.getElementById("toast-region"),
+  searchInput: document.getElementById("search-input"),
+  riskFilter: document.getElementById("risk-filter"),
+  quickPrompts: document.getElementById("quick-prompts"),
   chatLog: document.getElementById("chat-log"),
   chatForm: document.getElementById("chat-form"),
   chatInput: document.getElementById("chat-input"),
   assistantEngine: document.getElementById("assistant-engine"),
   auditList: document.getElementById("audit-list"),
+  backupMiniStatus: document.getElementById("backup-mini-status"),
   openAuthBtn: document.getElementById("open-auth-btn"),
   closeAuthBtn: document.getElementById("close-auth-btn"),
   authModal: document.getElementById("auth-modal"),
@@ -68,12 +100,14 @@ const els = {
   userPill: document.getElementById("user-pill"),
   userAvatar: document.getElementById("user-avatar"),
   userEmailLabel: document.getElementById("user-email-label"),
-  logoutBtn: document.getElementById("logout-btn"),
-  syncDot: document.getElementById("sync-dot"),
-  backupTitle: document.getElementById("backup-status-title"),
-  backupSub: document.getElementById("backup-status-sub"),
   backupNowBtn: document.getElementById("backup-now-btn"),
   restoreBtn: document.getElementById("restore-btn"),
+  logoutBtn: document.getElementById("logout-btn"),
+  openAddBtn: document.getElementById("open-add-btn"),
+  closeAddBtn: document.getElementById("close-add-btn"),
+  addModal: document.getElementById("add-modal"),
+  addForm: document.getElementById("add-form"),
+  exportCsvBtn: document.getElementById("export-csv-btn"),
 };
 
 function evaluateLocalNetwork(items, sim) {
@@ -91,23 +125,15 @@ function evaluateLocalNetwork(items, sim) {
     const priority = Number((Math.max(0, 15 - days) * 10 * urgency * dist).toFixed(2));
     const recOrder = Math.max(0, Math.round(burn * (lead + 7)) + item.safety_stock - item.current_stock);
     let action = risk === "CRITICAL"
-      ? `URGENT: Stockout in ${days}d. Dispatch ${recOrder} ${item.unit} or trigger peer transfer.`
+      ? `Stockout in ${days}d (< ${lead}d lead time). Dispatch ${recOrder} ${item.unit}.`
       : risk === "WARNING"
-      ? `REORDER SOON: Below dynamic ROP (${rop}). Order ${recOrder} ${item.unit}.`
-      : `STABLE: ${days}d supply available.`;
+      ? `Below ROP (${rop}). Reorder ${recOrder} ${item.unit}.`
+      : `Healthy buffer (${days}d).`;
     return {
-      item,
-      adjusted_daily_burn: burn,
-      effective_lead_time_days: lead,
-      days_of_stock_remaining: days,
-      dynamic_reorder_point: rop,
-      recommended_order_qty: recOrder,
-      risk_level: risk,
-      priority_score: priority,
-      suggested_donor_id: null,
-      suggested_donor_clinic: null,
-      suggested_transfer_qty: 0,
-      action_summary: action,
+      item, adjusted_daily_burn: burn, effective_lead_time_days: lead,
+      days_of_stock_remaining: days, dynamic_reorder_point: rop, recommended_order_qty: recOrder,
+      risk_level: risk, priority_score: priority, suggested_donor_id: null,
+      suggested_donor_clinic: null, suggested_transfer_qty: 0, action_summary: action,
     };
   });
 
@@ -120,8 +146,7 @@ function evaluateLocalNetwork(items, sim) {
   assessments.forEach((a) => {
     if (a.risk_level !== "HEALTHY") {
       const donors = surplusByMed[a.item.medicine_name] || [];
-      let best = null;
-      let bestQty = 0;
+      let best = null; let bestQty = 0;
       donors.forEach((d) => {
         const avail = d.item.current_stock - d.dynamic_reorder_point;
         const needed = Math.max(10, Math.round(a.adjusted_daily_burn * 5));
@@ -132,7 +157,6 @@ function evaluateLocalNetwork(items, sim) {
         a.suggested_donor_id = best.item.id;
         a.suggested_donor_clinic = best.item.clinic_name;
         a.suggested_transfer_qty = bestQty;
-        a.action_summary += ` Smart match: Transfer ${bestQty} ${a.item.unit} from ${best.item.clinic_name}.`;
       }
     }
   });
@@ -141,36 +165,43 @@ function evaluateLocalNetwork(items, sim) {
   return assessments;
 }
 
-function buildLocalAssistantReply(query, persona, assessments) {
+function buildFormattedReply(query, persona, assessments) {
   const q = query.toLowerCase();
   const critical = assessments.filter((a) => a.risk_level === "CRITICAL");
   const warnings = assessments.filter((a) => a.risk_level === "WARNING");
   const coldRisks = critical.concat(warnings).filter((a) => a.item.cold_chain_required);
 
-  if (q.includes("cold") || q.includes("insulin") || q.includes("oxytocin") || q.includes("venom")) {
-    return coldRisks.length
-      ? `Cold-Chain Priority Triage (${persona}):\n` + coldRisks.slice(0, 4).map((a) => `- ${a.item.clinic_name}: ${a.item.medicine_name} (${a.days_of_stock_remaining}d left). ${a.action_summary}`).join("\n")
-      : "Cold-Chain Status: All temperature-sensitive medicines currently maintain safe buffer levels.";
+  if (q.includes("cold") || q.includes("insulin") || q.includes("oxytocin") || q.includes("venom") || q.includes("power") || q.includes("2-8")) {
+    if (!coldRisks.length) return `<strong>Cold-Chain Status:</strong> All 2-8&deg;C biologics maintain safe buffer levels.`;
+    return `<strong>Cold-Chain Triage (${coldRisks.length} at-risk):</strong><ul>` +
+      coldRisks.slice(0, 4).map((a) => `<li><b>${a.item.clinic_name}</b> &mdash; ${a.item.medicine_name} (<b>${a.days_of_stock_remaining}d</b> left). ${a.suggested_donor_clinic ? `Transfer <b>${a.suggested_transfer_qty}</b> from ${a.suggested_donor_clinic}.` : a.action_summary}</li>`).join("") + `</ul>`;
   }
-  if (q.includes("transfer") || q.includes("rebalance") || q.includes("surplus")) {
+  if (q.includes("transfer") || q.includes("rebalance") || q.includes("surplus") || q.includes("hub")) {
     const m = assessments.filter((a) => a.suggested_donor_clinic);
-    return m.length
-      ? "Recommended Peer-to-Peer Redistributions:\n" + m.map((a) => `- Send ${a.suggested_transfer_qty} ${a.item.unit} of ${a.item.medicine_name} from ${a.suggested_donor_clinic} -> ${a.item.clinic_name} (saves ${a.days_of_stock_remaining}d critical stock).`).join("\n")
-      : "No inter-clinic transfers needed right now.";
+    if (!m.length) return `<strong>Redistribution:</strong> No inter-clinic transfers needed right now.`;
+    return `<strong>Smart Peer-to-Peer Matches (${m.length}):</strong><ul>` +
+      m.map((a) => `<li>Move <b>${a.suggested_transfer_qty} ${a.item.unit}</b> of ${a.item.medicine_name}: <b>${a.suggested_donor_clinic}</b> &rarr; <b>${a.item.clinic_name}</b>.</li>`).join("") + `</ul>`;
   }
-  if (q.includes("critical") || q.includes("stockout") || q.includes("72")) {
-    return critical.length
-      ? `Critical Stockout Alert (${critical.length} facilities):\n` + critical.map((a) => `- ${a.item.clinic_name}: ${a.item.medicine_name} (${a.item.current_stock} ${a.item.unit}, ~${a.days_of_stock_remaining}d).`).join("\n")
-      : "Good news: Zero clinics are in CRITICAL stockout danger.";
+  if (q.includes("critical") || q.includes("stockout") || q.includes("72") || q.includes("48") || q.includes("checklist") || q.includes("today")) {
+    if (!critical.length) return `<strong>All Clear:</strong> Zero clinics are in critical danger under current settings.`;
+    return `<strong>Critical Triage (${persona.replace(/_/g, " ")}):</strong><ul>` +
+      critical.map((a) => `<li><b>${a.item.clinic_name}</b>: ${a.item.medicine_name} (${a.item.current_stock} ${a.item.unit}, <b>${a.days_of_stock_remaining}d</b> left).</li>`).join("") + `</ul>`;
   }
   const top = assessments[0];
-  return `Context [${persona.replace(/_/g, " ").toUpperCase()}]: Network has ${critical.length} CRITICAL and ${warnings.length} WARNING facilities.` +
-    (top ? `\nTop Priority: ${top.item.clinic_name} needs ${top.item.medicine_name} (${top.days_of_stock_remaining}d left). ${top.action_summary}` : "");
+  return `<strong>Network Briefing [${persona.replace(/_/g, " ").toUpperCase()}]:</strong>` +
+    `<ul><li><b>${critical.length} Critical</b> &amp; <b>${warnings.length} Warning</b> facilities detected.</li>` +
+    (top ? `<li>Top priority: <b>${top.item.clinic_name}</b> (${top.item.medicine_name} &mdash; <b>${top.days_of_stock_remaining}d</b> left).</li>` : "") + `</ul>`;
 }
 
 function showToast(msg) {
   els.toast.textContent = msg;
   setTimeout(() => { if (els.toast.textContent === msg) els.toast.textContent = ""; }, 5000);
+}
+
+function renderQuickPrompts() {
+  const list = PERSONA_PROMPTS[state.persona] || PERSONA_PROMPTS.state_coordinator;
+  els.personaPill.textContent = els.persona.options[els.persona.selectedIndex].text;
+  els.quickPrompts.innerHTML = list.map((p) => `<button type="button" class="chip" data-prompt="${p.prompt}">${p.label}</button>`).join("");
 }
 
 function updateAuthUI() {
@@ -179,21 +210,13 @@ function updateAuthUI() {
     els.userPill.classList.remove("hidden");
     els.userEmailLabel.textContent = state.email;
     els.userAvatar.textContent = state.email.charAt(0).toUpperCase();
-    els.syncDot.classList.add("online");
-    els.backupTitle.textContent = `Cloud Backup Active (${state.email})`;
-    els.backupSub.textContent = state.lastBackup
-      ? `Last synced to Firebase Cloud: ${new Date(state.lastBackup).toLocaleString()}`
-      : "Connected! Click 'Backup Now' or execute any transfer to auto-sync.";
-    els.backupNowBtn.disabled = false;
-    els.restoreBtn.disabled = false;
+    els.backupMiniStatus.textContent = state.lastBackup
+      ? `Synced: ${new Date(state.lastBackup).toLocaleTimeString()}`
+      : `Signed in: ${state.email}`;
   } else {
     els.openAuthBtn.classList.remove("hidden");
     els.userPill.classList.add("hidden");
-    els.syncDot.classList.remove("online");
-    els.backupTitle.textContent = "Cloud Backup Ready (Sign in to Sync)";
-    els.backupSub.textContent = "Sign in with Gmail or Email to enable Firebase Cloud Backup & Restore.";
-    els.backupNowBtn.disabled = true;
-    els.restoreBtn.disabled = true;
+    els.backupMiniStatus.textContent = "Sign in to sync Firebase Backup";
   }
 }
 
@@ -206,32 +229,19 @@ async function saveCloudBackup() {
   const ts = new Date().toISOString();
   if (fbDb && fbAuth && fbAuth.currentUser) {
     await fbDb.collection("user_backups").doc(fbAuth.currentUser.uid).set({
-      email: fbAuth.currentUser.email,
-      updated_at: ts,
-      items: state.items,
-      logs: state.logs.slice(-20),
+      email: fbAuth.currentUser.email, updated_at: ts, items: state.items, logs: state.logs.slice(-20),
     });
     state.lastBackup = ts;
     localStorage.setItem("medpulse_backup", ts);
     updateAuthUI();
-    return { message: `Firebase Cloud Backup synced for ${fbAuth.currentUser.email}.`, updated_at: ts };
-  }
-  if (!IS_STATIC_HOST && state.token) {
-    const res = await fetch("/api/backup/save", { method: "POST", headers: { Authorization: `Bearer ${state.token}` } });
-    const data = await res.json();
-    if (res.ok) {
-      state.lastBackup = data.updated_at;
-      localStorage.setItem("medpulse_backup", data.updated_at);
-      updateAuthUI();
-    }
-    return data;
+    return { message: `Firebase Cloud Backup synced for ${fbAuth.currentUser.email}.` };
   }
   if (state.email) {
     localStorage.setItem(`medpulse_backup_${state.email}`, JSON.stringify({ updated_at: ts, items: state.items, logs: state.logs }));
     state.lastBackup = ts;
     localStorage.setItem("medpulse_backup", ts);
     updateAuthUI();
-    return { message: `Cloud profile snapshot saved for ${state.email}.`, updated_at: ts };
+    return { message: `Cloud profile snapshot saved for ${state.email}.` };
   }
   return { message: "Sign in to save backup." };
 }
@@ -239,63 +249,179 @@ async function saveCloudBackup() {
 async function restoreCloudBackup() {
   if (fbDb && fbAuth && fbAuth.currentUser) {
     const snap = await fbDb.collection("user_backups").doc(fbAuth.currentUser.uid).get();
-    if (!snap.exists) return showToast("No Firebase Cloud Backup found yet for this Gmail.");
+    if (!snap.exists) return showToast("No Firebase backup saved yet for this Gmail.");
     const data = snap.data();
-    state.items = data.items;
-    state.logs = data.logs || [];
-    state.lastBackup = data.updated_at;
-    saveLocalState();
-    localStorage.setItem("medpulse_backup", data.updated_at);
-    updateAuthUI();
-    showToast(`Restored ${state.items.length} clinic records from Firebase Firestore!`);
-    return refreshDashboard();
-  }
-  if (!IS_STATIC_HOST && state.token) {
-    const res = await fetch("/api/backup/restore", { method: "POST", headers: { Authorization: `Bearer ${state.token}` } });
-    const data = await res.json();
-    showToast(data.message || data.detail);
+    state.items = data.items; state.logs = data.logs || []; state.lastBackup = data.updated_at;
+    saveLocalState(); localStorage.setItem("medpulse_backup", data.updated_at);
+    updateAuthUI(); showToast(`Restored ${state.items.length} records from Firebase Cloud!`);
     return refreshDashboard();
   }
   const saved = JSON.parse(localStorage.getItem(`medpulse_backup_${state.email}`) || "null");
-  if (!saved) return showToast("No backup found yet for this account.");
-  state.items = saved.items;
-  state.logs = saved.logs || [];
-  saveLocalState();
-  showToast(`Restored backup from ${new Date(saved.updated_at).toLocaleString()}`);
+  if (!saved) return showToast("No backup found yet.");
+  state.items = saved.items; state.logs = saved.logs || []; saveLocalState();
+  showToast("Restored backup!");
   return refreshDashboard();
 }
 
-function setAuthMode(mode) {
-  state.authMode = mode;
-  els.authError.textContent = "";
-  els.tabRegister.classList.toggle("active", mode === "register");
-  els.tabLogin.classList.toggle("active", mode !== "register");
-  els.clinicField.classList.toggle("hidden", mode !== "register");
-  els.authSubmitBtn.textContent = mode === "register" ? "Create Account & Enable Cloud Backup" : "Sign In & Sync Cloud";
+function renderHorizonChart(assessments) {
+  els.horizonChart.innerHTML = assessments.slice(0, 6).map((a) => {
+    const pct = Math.min(100, Math.max(6, Math.round((a.days_of_stock_remaining / 16) * 100)));
+    return `
+      <div class="bar-row">
+        <span class="bar-label" title="${a.item.clinic_name}">${a.item.clinic_name}</span>
+        <div class="bar-track" role="img" aria-label="${a.item.clinic_name}: ${a.days_of_stock_remaining} days left">
+          <div class="bar-fill ${a.risk_level}" style="width:${pct}%"></div>
+        </div>
+        <span class="bar-metric">${a.days_of_stock_remaining}d / ${a.effective_lead_time_days}d</span>
+      </div>`;
+  }).join("");
 }
 
+function renderTable(assessments) {
+  const filtered = assessments.filter((a) => {
+    const q = state.search.toLowerCase();
+    const matchText = !q || a.item.clinic_name.toLowerCase().includes(q) || a.item.medicine_name.toLowerCase().includes(q) || a.item.district.toLowerCase().includes(q);
+    const matchRisk = state.riskFilter === "ALL" || (state.riskFilter === "COLD" ? a.item.cold_chain_required : a.risk_level === state.riskFilter);
+    return matchText && matchRisk;
+  });
+
+  if (!filtered.length) {
+    els.tbody.innerHTML = `<tr><td colspan="6" class="muted">No matching facilities found.</td></tr>`;
+    return;
+  }
+
+  els.tbody.innerHTML = filtered.map((a) => {
+    const item = a.item;
+    const coldTag = item.cold_chain_required ? `<br/><span class="cold-tag">2-8&deg;C Cold-Chain</span>` : "";
+    let buttons = "";
+    if (a.suggested_donor_id && a.suggested_transfer_qty > 0) {
+      buttons += `<button type="button" class="btn-action" data-transfer-from="${a.suggested_donor_id}" data-transfer-to="${item.id}" data-qty="${a.suggested_transfer_qty}">Transfer ${a.suggested_transfer_qty} from ${a.suggested_donor_clinic}</button>`;
+    }
+    if (a.risk_level !== "HEALTHY" && a.recommended_order_qty > 0) {
+      buttons += `<button type="button" class="btn-secondary" data-restock-id="${item.id}" data-qty="${a.recommended_order_qty}">Dispatch +${a.recommended_order_qty} from Depot</button>`;
+    }
+    if (!buttons) buttons = `<span class="muted">Buffer healthy</span>`;
+
+    return `
+      <tr>
+        <td><span class="pill pill-${a.risk_level}">${a.risk_level}</span></td>
+        <td><strong>${item.clinic_name}</strong><br/><span class="muted">${item.district} &bull; ${item.distance_km_from_hub} km</span></td>
+        <td><strong>${item.medicine_name}</strong>${coldTag}</td>
+        <td><strong>${item.current_stock}</strong> ${item.unit}<br/><span class="muted">ROP: ${a.dynamic_reorder_point} &bull; ${a.adjusted_daily_burn}/d</span></td>
+        <td><strong>${a.days_of_stock_remaining}d</strong></td>
+        <td><div class="action-stack">${buttons}</div></td>
+      </tr>`;
+  }).join("");
+}
+
+function renderAuditLogs(logs) {
+  els.auditList.innerHTML = logs.length
+    ? logs.map((l) => `<li><b>[${l.action}]</b> ${l.quantity} ${l.medicine}: ${l.from_clinic} &rarr; ${l.to_clinic} <span class="muted">(${l.actor})</span></li>`).join("")
+    : `<li class="muted">No dispatches logged yet. Click Transfer or Dispatch to log.</li>`;
+}
+
+async function refreshDashboard() {
+  const assessments = evaluateLocalNetwork(state.items, state.simulation);
+  els.badge.textContent = fbDb ? "Firebase Auth + Cloud (Live)" : "MedPulse Cloud Ready";
+  document.getElementById("kpi-critical").textContent = assessments.filter((a) => a.risk_level === "CRITICAL").length;
+  document.getElementById("kpi-warning").textContent = assessments.filter((a) => a.risk_level === "WARNING").length;
+  document.getElementById("kpi-cold").textContent = assessments.filter((a) => a.item.cold_chain_required && a.risk_level !== "HEALTHY").length;
+  document.getElementById("kpi-healthy").textContent = assessments.filter((a) => a.risk_level === "HEALTHY").length;
+  renderHorizonChart(assessments);
+  renderTable(assessments);
+  renderAuditLogs(state.logs.slice(-12).reverse());
+}
+
+els.tbody.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button");
+  if (!btn) return;
+  if (btn.dataset.transferFrom) {
+    const qty = Number(btn.dataset.qty);
+    const src = state.items.find((i) => i.id === btn.dataset.transferFrom);
+    const dst = state.items.find((i) => i.id === btn.dataset.transferTo);
+    src.current_stock -= qty; dst.current_stock += qty;
+    state.logs.push({ action: "TRANSFER", quantity: qty, medicine: src.medicine_name, from_clinic: src.clinic_name, to_clinic: dst.clinic_name, actor: state.email || state.persona });
+    saveLocalState();
+    showToast(`Transferred ${qty} ${src.unit} from ${src.clinic_name} to ${dst.clinic_name}.`);
+  } else if (btn.dataset.restockId) {
+    const qty = Number(btn.dataset.qty);
+    const dst = state.items.find((i) => i.id === btn.dataset.restockId);
+    dst.current_stock += qty;
+    state.logs.push({ action: "RESTOCK", quantity: qty, medicine: dst.medicine_name, from_clinic: "Central Depot", to_clinic: dst.clinic_name, actor: state.email || state.persona });
+    saveLocalState();
+    showToast(`Dispatched +${qty} ${dst.unit} to ${dst.clinic_name}.`);
+  }
+  if (state.email) await saveCloudBackup();
+  refreshDashboard();
+});
+
+function sendAssistantMessage(text) {
+  const userDiv = document.createElement("div");
+  userDiv.className = "msg user";
+  userDiv.textContent = text;
+  els.chatLog.appendChild(userDiv);
+
+  const assessments = evaluateLocalNetwork(state.items, state.simulation);
+  els.assistantEngine.textContent = `Active Context: ${els.persona.options[els.persona.selectedIndex].text}`;
+  const botDiv = document.createElement("div");
+  botDiv.className = "msg bot";
+  botDiv.innerHTML = buildFormattedReply(text, state.persona, assessments);
+  els.chatLog.appendChild(botDiv);
+  els.chatLog.scrollTop = els.chatLog.scrollHeight;
+}
+
+els.quickPrompts.addEventListener("click", (e) => {
+  const chip = e.target.closest(".chip");
+  if (chip) sendAssistantMessage(chip.dataset.prompt);
+});
+els.chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = els.chatInput.value.trim();
+  if (!q) return;
+  els.chatInput.value = "";
+  sendAssistantMessage(q);
+});
+els.persona.addEventListener("change", () => {
+  state.persona = els.persona.value;
+  renderQuickPrompts();
+  sendAssistantMessage("Give me my top priority briefing for this role.");
+});
+
+document.querySelectorAll(".preset-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const p = PRESETS[btn.dataset.preset];
+    state.simulation = { demand_multiplier: p.demand, lead_time_delay_days: p.delay, cold_chain_disruption: p.cold };
+    els.demandSlider.value = p.demand; els.demandVal.textContent = `${p.demand.toFixed(1)}x`;
+    els.delaySlider.value = p.delay; els.delayVal.textContent = `${p.delay} days`;
+    els.coldCheck.checked = p.cold;
+    refreshDashboard();
+  });
+});
+
+els.demandSlider.addEventListener("input", () => { state.simulation.demand_multiplier = Number(els.demandSlider.value); els.demandVal.textContent = `${state.simulation.demand_multiplier.toFixed(1)}x`; refreshDashboard(); });
+els.delaySlider.addEventListener("input", () => { state.simulation.lead_time_delay_days = Number(els.delaySlider.value); els.delayVal.textContent = `${state.simulation.lead_time_delay_days} days`; refreshDashboard(); });
+els.coldCheck.addEventListener("change", () => { state.simulation.cold_chain_disruption = els.coldCheck.checked; refreshDashboard(); });
+els.searchInput.addEventListener("input", () => { state.search = els.searchInput.value; refreshDashboard(); });
+els.riskFilter.addEventListener("change", () => { state.riskFilter = els.riskFilter.value; refreshDashboard(); });
+
+// Auth & Modals
 els.openAuthBtn.addEventListener("click", () => els.authModal.classList.remove("hidden"));
 els.closeAuthBtn.addEventListener("click", () => els.authModal.classList.add("hidden"));
-els.tabLogin.addEventListener("click", () => setAuthMode("login"));
-els.tabRegister.addEventListener("click", () => setAuthMode("register"));
+els.tabLogin.addEventListener("click", () => { state.authMode = "login"; els.tabLogin.classList.add("active"); els.tabRegister.classList.remove("active"); els.clinicField.classList.add("hidden"); });
+els.tabRegister.addEventListener("click", () => { state.authMode = "register"; els.tabRegister.classList.add("active"); els.tabLogin.classList.remove("active"); els.clinicField.classList.remove("hidden"); });
 
 els.googleLoginBtn.addEventListener("click", async () => {
   els.authError.textContent = "";
-  if (!fbAuth) {
-    els.authError.textContent = "Enable Google Sign-In & add apiKey/appId in firebase-config.js (Step 12).";
-    return;
-  }
+  if (!fbAuth) return (els.authError.textContent = "Firebase Web Auth not configured.");
   try {
-    const provider = new firebase.auth.GoogleAuthProvider();
-    const result = await fbAuth.signInWithPopup(provider);
-    state.email = result.user.email;
-    state.uid = result.user.uid;
+    const res = await fbAuth.signInWithPopup(new firebase.auth.GoogleAuthProvider());
+    state.email = res.user.email;
     localStorage.setItem("medpulse_email", state.email);
-    localStorage.setItem("medpulse_uid", state.uid);
     els.authModal.classList.add("hidden");
     updateAuthUI();
     showToast(`Signed in with Gmail: ${state.email}`);
-    await refreshDashboard();
   } catch (err) {
     els.authError.textContent = err.message;
   }
@@ -303,7 +429,6 @@ els.googleLoginBtn.addEventListener("click", async () => {
 
 els.authForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  els.authError.textContent = "";
   const email = els.authEmail.value.trim();
   const password = els.authPassword.value;
   if (fbAuth) {
@@ -312,213 +437,73 @@ els.authForm.addEventListener("submit", async (e) => {
         ? await fbAuth.createUserWithEmailAndPassword(email, password)
         : await fbAuth.signInWithEmailAndPassword(email, password);
       state.email = cred.user.email;
-      state.uid = cred.user.uid;
       localStorage.setItem("medpulse_email", state.email);
-      localStorage.setItem("medpulse_uid", state.uid);
       els.authModal.classList.add("hidden");
       updateAuthUI();
-      showToast(`Signed in via Firebase Auth: ${state.email}`);
-      return refreshDashboard();
+      showToast(`Signed in: ${state.email}`);
     } catch (err) {
       els.authError.textContent = err.message;
-      return;
     }
   }
-  if (!IS_STATIC_HOST) {
-    const ep = state.authMode === "register" ? "/api/auth/register" : "/api/auth/login";
-    const res = await fetch(ep, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password, clinic_label: els.authClinic.value.trim() || "PHC Node" }) });
-    const data = await res.json();
-    if (!res.ok) { els.authError.textContent = data.detail || "Auth failed"; return; }
-    state.token = data.token;
-    state.email = data.email;
-    localStorage.setItem("medpulse_token", state.token);
-    localStorage.setItem("medpulse_email", state.email);
-    els.authModal.classList.add("hidden");
-    updateAuthUI();
-    showToast(`Signed in as ${state.email}`);
-    return;
-  }
-  state.email = email;
-  localStorage.setItem("medpulse_email", email);
-  els.authModal.classList.add("hidden");
-  updateAuthUI();
-  showToast(`Signed in as ${email}`);
 });
 
-els.demoLoginBtn.addEventListener("click", async () => {
+els.demoLoginBtn.addEventListener("click", () => {
   state.email = "demo.phc@medpulse.health";
   localStorage.setItem("medpulse_email", state.email);
-  if (!IS_STATIC_HOST) {
-    const res = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: state.email, password: "MedPulse@2026" }) });
-    if (res.ok) {
-      const data = await res.json();
-      state.token = data.token;
-      localStorage.setItem("medpulse_token", state.token);
-    }
-  }
   els.authModal.classList.add("hidden");
   updateAuthUI();
-  showToast("Demo Clinic signed in. Cloud Backup enabled.");
+  showToast("Demo Clinic signed in.");
 });
-
 els.logoutBtn.addEventListener("click", async () => {
   if (fbAuth && fbAuth.currentUser) await fbAuth.signOut();
-  state.token = null; state.email = null; state.uid = null; state.lastBackup = null;
-  localStorage.removeItem("medpulse_token");
-  localStorage.removeItem("medpulse_email");
-  localStorage.removeItem("medpulse_uid");
-  localStorage.removeItem("medpulse_backup");
-  updateAuthUI();
-  showToast("Signed out.");
+  state.email = null; state.lastBackup = null;
+  localStorage.removeItem("medpulse_email"); localStorage.removeItem("medpulse_backup");
+  updateAuthUI(); showToast("Signed out.");
 });
-
-els.backupNowBtn.addEventListener("click", async () => {
-  const out = await saveCloudBackup();
-  showToast(out.message || "Backup complete.");
-});
+els.backupNowBtn.addEventListener("click", async () => showToast((await saveCloudBackup()).message));
 els.restoreBtn.addEventListener("click", restoreCloudBackup);
 
-async function refreshDashboard() {
-  if (!IS_STATIC_HOST) {
-    try {
-      const res = await fetch("/api/dashboard", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(state.simulation) });
-      if (res.ok) {
-        const data = await res.json();
-        els.badge.textContent = fbDb ? "Firebase Auth + Firestore (Live)" : data.storage_backend;
-        renderSummary(data.summary);
-        renderTable(data.assessments);
-        renderAuditLogs(data.audit_logs);
-        return;
-      }
-    } catch (_) {}
-  }
-  const assessments = evaluateLocalNetwork(state.items, state.simulation);
-  els.badge.textContent = fbDb ? "GitHub App + Firebase Cloud (Live)" : "GitHub Pages App (Ready for Firebase)";
-  renderSummary({
-    critical: assessments.filter((a) => a.risk_level === "CRITICAL").length,
-    warning: assessments.filter((a) => a.risk_level === "WARNING").length,
-    healthy: assessments.filter((a) => a.risk_level === "HEALTHY").length,
-    cold_chain_at_risk: assessments.filter((a) => a.item.cold_chain_required && a.risk_level !== "HEALTHY").length,
-  });
-  renderTable(assessments);
-  renderAuditLogs(state.logs.slice(-12).reverse());
-}
-
-function renderSummary(s) {
-  document.getElementById("kpi-critical").textContent = s.critical;
-  document.getElementById("kpi-warning").textContent = s.warning;
-  document.getElementById("kpi-cold").textContent = s.cold_chain_at_risk;
-  document.getElementById("kpi-healthy").textContent = s.healthy;
-}
-
-function renderTable(assessments) {
-  els.tbody.innerHTML = "";
-  assessments.forEach((a) => {
-    const item = a.item;
-    const coldTag = item.cold_chain_required ? `<span class="cold-tag">Cold-Chain 2-8&deg;C</span>` : "";
-    let actionHtml = "";
-    if (a.suggested_donor_id && a.suggested_transfer_qty > 0) {
-      actionHtml += `<button type="button" class="btn-action" data-transfer-from="${a.suggested_donor_id}" data-transfer-to="${item.id}" data-qty="${a.suggested_transfer_qty}">Transfer ${a.suggested_transfer_qty} from ${a.suggested_donor_clinic}</button><br/>`;
-    }
-    if (a.risk_level !== "HEALTHY" && a.recommended_order_qty > 0) {
-      actionHtml += `<button type="button" class="btn-secondary" data-restock-id="${item.id}" data-qty="${a.recommended_order_qty}">Dispatch +${a.recommended_order_qty} from Depot</button>`;
-    }
-    if (!actionHtml) actionHtml = `<span class="muted">Buffer healthy</span>`;
-
-    const tr = document.createElement("tr");
-    tr.innerHTML = `
-      <td><span class="pill pill-${a.risk_level}">${a.risk_level}</span></td>
-      <td><strong>${item.clinic_name}</strong><br/><span class="muted">${item.district} (${item.distance_km_from_hub} km)</span></td>
-      <td><strong>${item.medicine_name}</strong><br/>${coldTag}</td>
-      <td><strong>${item.current_stock}</strong> ${item.unit}<br/><span class="muted">ROP: ${a.dynamic_reorder_point} | Burn: ${a.adjusted_daily_burn}/d</span></td>
-      <td><strong>${a.days_of_stock_remaining}d</strong></td>
-      <td>${actionHtml}</td>`;
-    els.tbody.appendChild(tr);
-  });
-}
-
-function renderAuditLogs(logs) {
-  els.auditList.innerHTML = logs.length
-    ? logs.map((l) => `<li>[${l.action}] ${l.quantity} ${l.medicine}: ${l.from_clinic} -> ${l.to_clinic} (${l.actor})</li>`).join("")
-    : "<li>No dispatches logged yet.</li>";
-}
-
-els.tbody.addEventListener("click", async (e) => {
-  const btn = e.target.closest("button");
-  if (!btn) return;
-  if (btn.dataset.transferFrom) {
-    const qty = Number(btn.dataset.qty);
-    if (!IS_STATIC_HOST) {
-      const res = await fetch("/api/transfer", { method: "POST", headers: { "Content-Type": "application/json", ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}) }, body: JSON.stringify({ from_id: btn.dataset.transferFrom, to_id: btn.dataset.transferTo, quantity: qty, requested_by_persona: state.persona }) });
-      const out = await res.json();
-      showToast(out.message || out.detail);
-    } else {
-      const src = state.items.find((i) => i.id === btn.dataset.transferFrom);
-      const dst = state.items.find((i) => i.id === btn.dataset.transferTo);
-      src.current_stock -= qty; dst.current_stock += qty;
-      state.logs.push({ action: "TRANSFER", quantity: qty, medicine: src.medicine_name, from_clinic: src.clinic_name, to_clinic: dst.clinic_name, actor: state.email || state.persona });
-      saveLocalState();
-      showToast(`Transferred ${qty} ${src.unit} from ${src.clinic_name} to ${dst.clinic_name}.`);
-    }
-    if (state.email) await saveCloudBackup();
-    await refreshDashboard();
-  } else if (btn.dataset.restockId) {
-    const qty = Number(btn.dataset.qty);
-    if (!IS_STATIC_HOST) {
-      const res = await fetch("/api/restock", { method: "POST", headers: { "Content-Type": "application/json", ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}) }, body: JSON.stringify({ item_id: btn.dataset.restockId, quantity: qty, requested_by_persona: state.persona }) });
-      const out = await res.json();
-      showToast(out.message || out.detail);
-    } else {
-      const dst = state.items.find((i) => i.id === btn.dataset.restockId);
-      dst.current_stock += qty;
-      state.logs.push({ action: "RESTOCK", quantity: qty, medicine: dst.medicine_name, from_clinic: "Central Depot", to_clinic: dst.clinic_name, actor: state.email || state.persona });
-      saveLocalState();
-      showToast(`Dispatched +${qty} ${dst.unit} to ${dst.clinic_name}.`);
-    }
-    if (state.email) await saveCloudBackup();
-    await refreshDashboard();
-  }
-});
-
-async function sendAssistantMessage(text) {
-  const userDiv = document.createElement("div");
-  userDiv.className = "msg user";
-  userDiv.textContent = `You (${state.persona}): ${text}`;
-  els.chatLog.appendChild(userDiv);
-
-  let data;
-  if (!IS_STATIC_HOST) {
-    try {
-      const res = await fetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ message: text, persona: state.persona, simulation: state.simulation }) });
-      if (res.ok) data = await res.json();
-    } catch (_) {}
-  }
-  if (!data) {
-    const assessments = evaluateLocalNetwork(state.items, state.simulation);
-    data = { reply: buildLocalAssistantReply(text, state.persona, assessments), engine: "Contextual Prevention Engine (App)" };
-  }
-
-  els.assistantEngine.textContent = `Engine: ${data.engine}`;
-  const botDiv = document.createElement("div");
-  botDiv.className = "msg bot";
-  botDiv.textContent = data.reply;
-  els.chatLog.appendChild(botDiv);
-  els.chatLog.scrollTop = els.chatLog.scrollHeight;
-}
-
-els.chatForm.addEventListener("submit", async (e) => {
+// Add Clinic Modal & CSV Export
+els.openAddBtn.addEventListener("click", () => els.addModal.classList.remove("hidden"));
+els.closeAddBtn.addEventListener("click", () => els.addModal.classList.add("hidden"));
+els.addForm.addEventListener("submit", async (e) => {
   e.preventDefault();
-  const q = els.chatInput.value.trim();
-  if (!q) return;
-  els.chatInput.value = "";
-  await sendAssistantMessage(q);
+  const newItem = {
+    id: "custom-" + Date.now(),
+    clinic_name: document.getElementById("new-clinic").value.trim(),
+    district: document.getElementById("new-district").value.trim(),
+    distance_km_from_hub: 75,
+    medicine_name: document.getElementById("new-med").value.trim(),
+    category: "Field Entry",
+    cold_chain_required: document.getElementById("new-cold").checked,
+    current_stock: Number(document.getElementById("new-stock").value),
+    daily_consumption: Number(document.getElementById("new-burn").value),
+    lead_time_days: Number(document.getElementById("new-lead").value),
+    safety_stock: 15,
+    unit: "units",
+  };
+  state.items.push(newItem);
+  saveLocalState();
+  els.addModal.classList.add("hidden");
+  els.addForm.reset();
+  if (state.email) await saveCloudBackup();
+  refreshDashboard();
+  showToast(`Added ${newItem.clinic_name} to live monitoring.`);
 });
-document.querySelectorAll(".chip").forEach((c) => c.addEventListener("click", () => sendAssistantMessage(c.dataset.prompt)));
-els.persona.addEventListener("change", () => { state.persona = els.persona.value; sendAssistantMessage(`Switched role to ${state.persona}. What is my top priority?`); });
-els.demandSlider.addEventListener("input", () => { state.simulation.demand_multiplier = Number(els.demandSlider.value); els.demandVal.textContent = `${state.simulation.demand_multiplier.toFixed(1)}x`; refreshDashboard(); });
-els.delaySlider.addEventListener("input", () => { state.simulation.lead_time_delay_days = Number(els.delaySlider.value); els.delayVal.textContent = `${state.simulation.lead_time_delay_days} days`; refreshDashboard(); });
-els.coldCheck.addEventListener("change", () => { state.simulation.cold_chain_disruption = els.coldCheck.checked; refreshDashboard(); });
 
+els.exportCsvBtn.addEventListener("click", () => {
+  const rows = evaluateLocalNetwork(state.items, state.simulation).map((a) =>
+    [a.risk_level, a.item.clinic_name, a.item.district, a.item.medicine_name, a.item.current_stock, a.days_of_stock_remaining, a.recommended_order_qty].join(",")
+  );
+  const csv = "Risk,Clinic,District,Medicine,Stock,DaysLeft,RecommendedOrder\n" + rows.join("\n");
+  const blob = new Blob([csv], { type: "text/csv" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "medpulse-stockout-plan.csv";
+  a.click();
+});
+
+renderQuickPrompts();
 updateAuthUI();
 refreshDashboard();
-sendAssistantMessage("Give me a quick network stockout briefing.");
+sendAssistantMessage("Give me a quick critical briefing.");
