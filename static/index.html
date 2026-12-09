@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>MedPulse AI | Last-Mile Medicine Stockout Prevention</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <meta name="theme-color" content="#0b1f3a" />
+  <title>MedPulse AI | Last-Mile Medicine Stockout Prevention App</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to main dashboard</a>
@@ -14,7 +17,7 @@
       <span class="logo-dot" aria-hidden="true"></span>
       <div>
         <h1>MedPulse AI</h1>
-        <p class="subtitle">Last-Mile Healthcare Stockout Prevention &amp; Cloud Sync</p>
+        <p class="subtitle">Last-Mile Medicine Stockout Prevention &amp; Firebase Cloud Sync</p>
       </div>
     </div>
     <div class="header-controls">
@@ -26,8 +29,8 @@
           <option value="phc_pharmacist">Rural PHC Pharmacist</option>
         </select>
       </div>
-      <span id="storage-badge" class="badge" aria-live="polite">Connecting...</span>
-      <button id="open-auth-btn" type="button" class="btn-auth">Sign In / Cloud Backup</button>
+      <span id="storage-badge" class="badge" aria-live="polite">Initializing...</span>
+      <button id="open-auth-btn" type="button" class="btn-auth">Sign In with Gmail / Email</button>
       <div id="user-pill" class="user-pill hidden">
         <span id="user-avatar" class="avatar" aria-hidden="true">M</span>
         <span id="user-email-label"></span>
@@ -36,7 +39,6 @@
     </div>
   </header>
 
-  <!-- Modern Healthcare Email Login / Signup Modal -->
   <div id="auth-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="auth-title">
     <div class="modal-card">
       <button id="close-auth-btn" type="button" class="modal-close" aria-label="Close login modal">&times;</button>
@@ -44,7 +46,13 @@
         <span class="logo-dot" aria-hidden="true"></span>
         <h2 id="auth-title">MedPulse Cloud Account</h2>
       </div>
-      <p class="modal-sub">Sign in with your email to enable automatic Firebase Cloud Backup &amp; Restore across devices.</p>
+      <p class="modal-sub">Sign in with your Google (Gmail) or Email to automatically backup &amp; restore clinic inventory on Firebase Cloud.</p>
+
+      <button id="google-login-btn" type="button" class="btn-google full-width">
+        <span aria-hidden="true">G</span> Continue with Google (Gmail)
+      </button>
+
+      <div class="divider"><span>or use Email &amp; Password</span></div>
 
       <div class="auth-tabs" role="tablist">
         <button id="tab-login" type="button" class="tab-btn active" role="tab" aria-selected="true">Sign In</button>
@@ -53,8 +61,8 @@
 
       <form id="auth-form" class="auth-form">
         <div class="field">
-          <label for="auth-email">Official / Clinic Email</label>
-          <input id="auth-email" type="email" autocomplete="email" placeholder="pharmacist@phc.gov.in" required />
+          <label for="auth-email">Gmail / Clinic Email</label>
+          <input id="auth-email" type="email" autocomplete="email" placeholder="pharmacist@gmail.com" required />
         </div>
         <div class="field">
           <label for="auth-password">Password (min 6 chars)</label>
@@ -68,19 +76,18 @@
         <button id="auth-submit-btn" type="submit" class="btn-primary full-width">Sign In &amp; Sync Cloud</button>
       </form>
 
-      <div class="divider"><span>or quick preview</span></div>
+      <div class="divider"><span>or instant preview</span></div>
       <button id="demo-login-btn" type="button" class="btn-demo full-width">1-Click Demo Clinic Sign-In</button>
     </div>
   </div>
 
   <main id="main-content" class="container">
-    <!-- Cloud Backup Sync Banner -->
     <section class="backup-bar" aria-label="Cloud Backup Status">
       <div class="backup-info">
         <span class="sync-indicator" id="sync-dot" aria-hidden="true"></span>
         <div>
-          <strong id="backup-status-title">Cloud Backup Locked (Guest Mode)</strong>
-          <p id="backup-status-sub" class="muted-inline">Sign in with your email to auto-sync stock transfers to Firebase Cloud.</p>
+          <strong id="backup-status-title">Cloud Backup Ready (Sign in to Sync)</strong>
+          <p id="backup-status-sub" class="muted-inline">Sign in with Gmail or Email to auto-backup stock transfers to Firebase Firestore.</p>
         </div>
       </div>
       <div class="backup-actions">
@@ -171,6 +178,10 @@
     </div>
   </main>
 
-  <script src="/static/app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="./firebase-config.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>

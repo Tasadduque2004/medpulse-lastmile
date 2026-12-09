@@ -1,0 +1,16 @@
+{
+  "name": "MedPulse AI - Last-Mile Medicine Stockout Prevention",
+  "short_name": "MedPulse AI",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1f3a",
+  "theme_color": "#0b1f3a",
+  "description": "Preventing last-mile essential medicine stockouts with predictive intelligence and Firebase cloud backup.",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

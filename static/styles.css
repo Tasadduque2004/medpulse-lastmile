@@ -187,3 +187,28 @@ th { color: var(--muted); font-weight: 600; }
 .audit-title { font-size: 0.9rem; margin: 1rem 0 0.4rem; }
 .audit-list { list-style: none; padding: 0; margin: 0; font-size: 0.78rem; color: var(--muted); max-height: 140px; overflow-y: auto; }
 .audit-list li { padding: 0.3rem 0; border-bottom: 1px dashed var(--border); }
+.btn-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  background: #ffffff;
+  color: #1f2937;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  margin-bottom: 0.75rem;
+}
+.btn-google span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ea4335;
+  color: #fff;
+  font-size: 0.85rem;
+}
+.btn-google:hover { background: #f8fafc; border-color: #94a3b8; }

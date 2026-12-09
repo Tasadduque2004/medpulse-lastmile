@@ -1,6 +1,5 @@
 from typing import Optional
 from fastapi import FastAPI, Header, HTTPException, Request
-from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.assistant import ask_prevention_assistant
 from app.auth import AuthAndBackupService
@@ -17,7 +16,7 @@ from app.storage import InventoryRepository
 
 app = FastAPI(
     title="MedPulse AI - Last-Mile Medicine Stockout Prevention",
-    version="1.1.0",
+    version="1.2.0",
 )
 
 repo = InventoryRepository()
@@ -38,14 +37,6 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     return response
-
-
-app.mount("/static", StaticFiles(directory="static"), name="static")
-
-
-@app.get("/", include_in_schema=False)
-async def serve_frontend():
-    return FileResponse("static/index.html")
 
 
 @app.get("/api/health")
@@ -153,3 +144,6 @@ async def query_assistant(payload: AssistantQuery):
     items = repo.list_items()
     assessments = evaluate_network(items, payload.simulation)
     return await ask_prevention_assistant(payload.message, payload.persona, assessments)
+
+
+app.mount("/", StaticFiles(directory="static", html=True), name="static")

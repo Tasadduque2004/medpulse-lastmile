@@ -1,12 +1,17 @@
-name: Test & Deploy to Google Cloud Run
+name: Test & Deploy App to GitHub Pages
 
 on:
   push:
     branches:
       - main
 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
 jobs:
-  test-and-deploy:
+  test-and-build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -23,20 +28,21 @@ jobs:
           pip install -r requirements.txt
           python -m pytest -v
 
-      - name: Authenticate to Google Cloud
-        uses: google-github-actions/auth@v2
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload App Artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          path: static
 
-      - name: Set up Cloud SDK
-        uses: google-github-actions/setup-gcloud@v2
-
-      - name: Deploy to Cloud Run
-        run: |
-          gcloud run deploy medpulse-lastmile \
-            --source . \
-            --project ${{ secrets.FIREBASE_PROJECT_ID }} \
-            --region asia-south1 \
-            --platform managed \
-            --allow-unauthenticated \
-            --set-env-vars "FIREBASE_PROJECT_ID=${{ secrets.FIREBASE_PROJECT_ID }},FIREBASE_SERVICE_ACCOUNT_JSON=${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}"
+  deploy:
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
