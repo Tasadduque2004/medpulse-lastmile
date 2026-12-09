@@ -14,16 +14,16 @@ const PERSONA_PROMPTS = {
   state_coordinator: [
     { label: "72h Critical Triage", prompt: "Which clinics face critical stockouts in 72 hours?" },
     { label: "Plan Smart Transfers", prompt: "Recommend peer-to-peer stock transfers from surplus hubs." },
-    { label: "Network Readiness", prompt: "Give me a network readiness summary." },
+    { label: "Simulate 2x Surge", prompt: "What happens if demand doubles during an outbreak?" },
   ],
   cold_chain_officer: [
     { label: "2-8C Risk Audit", prompt: "Audit cold-chain insulin, oxytocin and anti-venom risk." },
     { label: "Ice-Lined Dispatch", prompt: "Which cold-chain facilities need urgent transfers?" },
-    { label: "Outage Impact", prompt: "What is our cold-chain exposure right now?" },
+    { label: "Power Outage Risk", prompt: "What happens if cold-chain disruption hits today?" },
   ],
   phc_pharmacist: [
     { label: "Clinic Triage", prompt: "Which rural PHC medicines are running out fastest?" },
-    { label: "Nearest Surplus Hub", prompt: "Where can I pull emergency stock from?" },
+    { label: "Nearest Surplus Hub", prompt: "Where can Rampur Rural PHC pull emergency stock from?" },
     { label: "Shift Checklist", prompt: "Give me a pharmacist action checklist for today." },
   ],
 };
@@ -70,6 +70,10 @@ const els = {
   addForm: document.getElementById("add-form"),
   exportCsvBtn: document.getElementById("export-csv-btn"),
 };
+
+function esc(str) {
+  return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
 
 function evaluateNetwork(items, sim) {
   const assessments = items.map((item) => {
@@ -163,9 +167,9 @@ function renderNetworkSVG(assessments) {
     const cx = (a.item.x || (20 + (idx * 17) % 70)) * 3.4;
     const cy = (a.item.y || (20 + (idx * 29) % 70)) * 1.9;
     const c = colors[a.risk_level];
-    const shortName = a.item.clinic_name.split(" ")[0];
+    const shortName = esc(a.item.clinic_name.split(" ")[0]);
     return `
-      <g class="svg-node" data-clinic-id="${a.item.id}" tabindex="0" role="button" aria-label="Diagnose ${a.item.clinic_name}">
+      <g class="svg-node" data-clinic-id="${esc(a.item.id)}" tabindex="0" role="button" aria-label="Diagnose ${esc(a.item.clinic_name)}">
         <circle cx="${cx}" cy="${cy}" r="11" fill="${c}" fill-opacity="0.18" stroke="${c}" stroke-width="1.8" />
         <circle cx="${cx}" cy="${cy}" r="4" fill="${c}" />
         <text x="${cx}" y="${cy + 21}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="Inter, sans-serif" font-weight="600">${shortName}</text>
@@ -179,7 +183,7 @@ function renderHorizonChart(assessments) {
     const pct = Math.min(100, Math.max(8, Math.round((a.days_of_stock_remaining / 15) * 100)));
     return `
       <div class="h-row">
-        <span class="h-name" title="${a.item.clinic_name}">${a.item.clinic_name}</span>
+        <span class="h-name" title="${esc(a.item.clinic_name)}">${esc(a.item.clinic_name)}</span>
         <div class="h-track"><div class="h-fill ${a.risk_level}" style="width:${pct}%"></div></div>
         <span class="h-val">${a.days_of_stock_remaining}d / ${a.effective_lead_time_days}d</span>
       </div>`;
@@ -202,19 +206,19 @@ function renderTable(assessments) {
     const cold = item.cold_chain_required ? `<span class="cold-badge">2&ndash;8&deg;C</span>` : "";
     let acts = "";
     if (a.suggested_donor_id && a.suggested_transfer_qty > 0) {
-      acts += `<button type="button" class="btn-rebalance" data-transfer-from="${a.suggested_donor_id}" data-transfer-to="${item.id}" data-qty="${a.suggested_transfer_qty}">Rebalance +${a.suggested_transfer_qty} from ${a.suggested_donor_clinic.split(" ")[0]}</button>`;
+      acts += `<button type="button" class="btn-rebalance" data-transfer-from="${esc(a.suggested_donor_id)}" data-transfer-to="${esc(item.id)}" data-qty="${a.suggested_transfer_qty}">Rebalance +${a.suggested_transfer_qty} from ${esc(a.suggested_donor_clinic.split(" ")[0])}</button>`;
     }
     if (a.risk_level !== "HEALTHY" && a.recommended_order_qty > 0) {
-      acts += `<button type="button" class="btn-restock" data-restock-id="${item.id}" data-qty="${a.recommended_order_qty}">Depot +${a.recommended_order_qty}</button>`;
+      acts += `<button type="button" class="btn-restock" data-restock-id="${esc(item.id)}" data-qty="${a.recommended_order_qty}">Depot +${a.recommended_order_qty}</button>`;
     }
     if (!acts) acts = `<span class="sub-meta">Healthy buffer</span>`;
 
     return `
       <tr>
         <td><span class="pill pill-${a.risk_level}">${a.risk_level}</span></td>
-        <td><strong>${item.clinic_name}</strong><span class="sub-meta">${item.district} &bull; ${item.distance_km_from_hub} km</span></td>
-        <td><strong>${item.medicine_name}</strong><br/>${cold}</td>
-        <td><span class="mono"><strong>${item.current_stock}</strong> ${item.unit}</span><span class="sub-meta">ROP ${a.dynamic_reorder_point} &bull; ${a.adjusted_daily_burn}/d</span></td>
+        <td><strong>${esc(item.clinic_name)}</strong><span class="sub-meta">${esc(item.district)} &bull; ${item.distance_km_from_hub} km</span></td>
+        <td><strong>${esc(item.medicine_name)}</strong><br/>${cold}</td>
+        <td><span class="mono"><strong>${item.current_stock}</strong> ${esc(item.unit)}</span><span class="sub-meta">ROP ${a.dynamic_reorder_point} &bull; ${a.adjusted_daily_burn}/d</span></td>
         <td><span class="mono"><strong>${a.days_of_stock_remaining}d</strong></span></td>
         <td><div class="act-group">${acts}</div></td>
       </tr>`;
@@ -224,7 +228,7 @@ function renderTable(assessments) {
 function renderAuditLogs() {
   const recent = state.logs.slice(-10).reverse();
   els.auditList.innerHTML = recent.length
-    ? recent.map((l) => `<li><b>${l.action}</b> ${l.quantity} ${l.medicine}: ${l.from_clinic} &rarr; ${l.to_clinic}</li>`).join("")
+    ? recent.map((l) => `<li><b>${esc(l.action)}</b> ${l.quantity} ${esc(l.medicine)}: ${esc(l.from_clinic)} &rarr; ${esc(l.to_clinic)}</li>`).join("")
     : `<li>No dispatches executed yet.</li>`;
 }
 
@@ -242,44 +246,77 @@ function refreshDashboard() {
 
 function buildAIResponse(query, persona, assessments, focusId = null) {
   const q = query.toLowerCase();
-  if (focusId) {
-    const a = assessments.find((x) => x.item.id === focusId);
-    if (a) {
-      const btn = a.suggested_donor_id
-        ? `<br/><button type="button" class="ai-apply-btn" data-ai-from="${a.suggested_donor_id}" data-ai-to="${a.item.id}" data-ai-qty="${a.suggested_transfer_qty}">Execute Transfer (+${a.suggested_transfer_qty} ${a.item.unit})</button>`
-        : "";
-      return `<strong>Facility Diagnosis: ${a.item.clinic_name}</strong><ul><li>Status: <b>${a.risk_level}</b> (${a.days_of_stock_remaining}d left vs ${a.effective_lead_time_days}d lead)</li><li>Burn: ${a.adjusted_daily_burn} ${a.item.unit}/day | ROP: ${a.dynamic_reorder_point}</li>${a.suggested_donor_clinic ? `<li>Recommended Match: Pull <b>${a.suggested_transfer_qty}</b> from <b>${a.suggested_donor_clinic}</b></li>` : ""}</ul>${btn}`;
-    }
+
+  // 1. Direct Facility / Medicine Entity Recognition
+  const matchedEntity = focusId
+    ? assessments.find((x) => x.item.id === focusId)
+    : assessments.find((a) =>
+        q.includes(a.item.clinic_name.toLowerCase().split(" ")[0]) ||
+        q.includes(a.item.district.toLowerCase()) ||
+        q.includes(a.item.medicine_name.toLowerCase().split(" ")[0])
+      );
+
+  if (matchedEntity && !q.includes("double") && !q.includes("surge") && !q.includes("all")) {
+    const a = matchedEntity;
+    const btn = a.suggested_donor_id
+      ? `<br/><button type="button" class="ai-apply-btn" data-ai-from="${esc(a.suggested_donor_id)}" data-ai-to="${esc(a.item.id)}" data-ai-qty="${a.suggested_transfer_qty}">Execute Transfer (+${a.suggested_transfer_qty} ${esc(a.item.unit)})</button>`
+      : "";
+    return `<strong>Facility Diagnosis: ${esc(a.item.clinic_name)}</strong><ul>` +
+      `<li>Medicine: <b>${esc(a.item.medicine_name)}</b> (${a.item.cold_chain_required ? "2&ndash;8&deg;C Cold-Chain" : "Ambient"})</li>` +
+      `<li>Status: <b>${a.risk_level}</b> &mdash; <b>${a.days_of_stock_remaining}d</b> stock vs <b>${a.effective_lead_time_days}d</b> lead time</li>` +
+      `<li>Stock: ${a.item.current_stock} ${esc(a.item.unit)} | Dynamic ROP: ${a.dynamic_reorder_point} | Burn: ${a.adjusted_daily_burn}/d</li>` +
+      (a.suggested_donor_clinic ? `<li>Recommended Match: Pull <b>${a.suggested_transfer_qty}</b> from <b>${esc(a.suggested_donor_clinic)}</b></li>` : `<li>Recommended Depot Order: <b>+${a.recommended_order_qty} ${esc(a.item.unit)}</b></li>`) +
+      `</ul>${btn}`;
   }
+
+  // 2. What-if Surge / Delay Simulation Reasoning
+  if (q.includes("double") || q.includes("surge") || q.includes("2x") || q.includes("delay") || q.includes("monsoon") || q.includes("what if")) {
+    const sim2x = { demand_multiplier: 2.0, lead_time_delay_days: 3, cold_chain_disruption: state.simulation.cold_chain_disruption };
+    const projected = evaluateNetwork(state.items, sim2x);
+    const crit2x = projected.filter((a) => a.risk_level === "CRITICAL");
+    return `<strong>Predictive Surge Simulation (2.0x Demand + 3d Delay):</strong><ul>` +
+      `<li>Critical facilities jump to <b>${crit2x.length}</b> (most vulnerable: <b>${esc(crit2x[0]?.item.clinic_name || "None")}</b>).</li>` +
+      `<li>Pre-emptive buffer rebalancing is advised before monsoon/outbreak onset.</li></ul>` +
+      `<button type="button" class="ai-apply-btn" data-ai-sim="outbreak">Apply Outbreak Surge to Dashboard</button>`;
+  }
+
+  // 3. Formula / Logic Explanation
+  if (q.includes("logic") || q.includes("formula") || q.includes("how") || q.includes("rop")) {
+    return `<strong>Decision Engine Logic:</strong><ul>` +
+      `<li><b>Adjusted Burn:</b> Daily Usage &times; Surge (${state.simulation.demand_multiplier}x) &times; Cold-Chain Penalty</li>` +
+      `<li><b>Dynamic ROP:</b> (Adjusted Burn &times; Effective Lead) + Safety Stock</li>` +
+      `<li><b>Redistribution:</b> Matches critical PHCs with hubs holding surplus above ROP.</li></ul>`;
+  }
+
   const critical = assessments.filter((a) => a.risk_level === "CRITICAL");
   const cold = assessments.filter((a) => a.item.cold_chain_required && a.risk_level !== "HEALTHY");
   const matches = assessments.filter((a) => a.suggested_donor_id);
 
-  if (q.includes("cold") || q.includes("2-8") || q.includes("insulin") || q.includes("outage")) {
+  if (q.includes("cold") || q.includes("2-8") || q.includes("outage")) {
     if (!cold.length) return `<strong>Cold-Chain Status:</strong> All 2&ndash;8&deg;C biologics are safely buffered.`;
     const topMatch = cold.find((c) => c.suggested_donor_id);
     const btn = topMatch
-      ? `<button type="button" class="ai-apply-btn" data-ai-from="${topMatch.suggested_donor_id}" data-ai-to="${topMatch.item.id}" data-ai-qty="${topMatch.suggested_transfer_qty}">Dispatch ${topMatch.suggested_transfer_qty} to ${topMatch.item.clinic_name.split(" ")[0]}</button>`
+      ? `<button type="button" class="ai-apply-btn" data-ai-from="${esc(topMatch.suggested_donor_id)}" data-ai-to="${esc(topMatch.item.id)}" data-ai-qty="${topMatch.suggested_transfer_qty}">Dispatch ${topMatch.suggested_transfer_qty} to ${esc(topMatch.item.clinic_name.split(" ")[0])}</button>`
       : "";
     return `<strong>Cold-Chain Exposure (${cold.length} facilities):</strong><ul>` +
-      cold.slice(0, 3).map((a) => `<li><b>${a.item.clinic_name}</b>: ${a.item.medicine_name} (<b>${a.days_of_stock_remaining}d</b> left)</li>`).join("") + `</ul>${btn}`;
+      cold.slice(0, 3).map((a) => `<li><b>${esc(a.item.clinic_name)}</b>: ${esc(a.item.medicine_name)} (<b>${a.days_of_stock_remaining}d</b> left)</li>`).join("") + `</ul>${btn}`;
   }
 
   if (q.includes("transfer") || q.includes("hub") || q.includes("pull") || q.includes("rebalance")) {
     if (!matches.length) return `<strong>Redistribution:</strong> No urgent peer transfers required right now.`;
     const first = matches[0];
     return `<strong>Optimal Peer Transfers (${matches.length} ready):</strong><ul>` +
-      matches.map((a) => `<li><b>${a.suggested_transfer_qty} ${a.item.unit}</b> ${a.item.medicine_name}: ${a.suggested_donor_clinic} &rarr; <b>${a.item.clinic_name}</b></li>`).join("") +
-      `</ul><button type="button" class="ai-apply-btn" data-ai-from="${first.suggested_donor_id}" data-ai-to="${first.item.id}" data-ai-qty="${first.suggested_transfer_qty}">Execute Top Priority Transfer</button>`;
+      matches.map((a) => `<li><b>${a.suggested_transfer_qty} ${esc(a.item.unit)}</b> ${esc(a.item.medicine_name)}: ${esc(a.suggested_donor_clinic)} &rarr; <b>${esc(a.item.clinic_name)}</b></li>`).join("") +
+      `</ul><button type="button" class="ai-apply-btn" data-ai-from="${esc(first.suggested_donor_id)}" data-ai-to="${esc(first.item.id)}" data-ai-qty="${first.suggested_transfer_qty}">Execute Top Priority Transfer</button>`;
   }
 
   if (!critical.length) return `<strong>Network Healthy:</strong> Zero clinics in critical stockout danger.`;
   const top = critical[0];
   const btn = top.suggested_donor_id
-    ? `<button type="button" class="ai-apply-btn" data-ai-from="${top.suggested_donor_id}" data-ai-to="${top.item.id}" data-ai-qty="${top.suggested_transfer_qty}">Fix ${top.item.clinic_name.split(" ")[0]} Now (+${top.suggested_transfer_qty})</button>`
+    ? `<button type="button" class="ai-apply-btn" data-ai-from="${esc(top.suggested_donor_id)}" data-ai-to="${esc(top.item.id)}" data-ai-qty="${top.suggested_transfer_qty}">Fix ${esc(top.item.clinic_name.split(" ")[0])} Now (+${top.suggested_transfer_qty})</button>`
     : "";
-  return `<strong>${persona.replace(/_/g, " ").toUpperCase()} Briefing:</strong><ul>` +
-    critical.slice(0, 3).map((a) => `<li><b>${a.item.clinic_name}</b> &mdash; ${a.item.medicine_name} (<b>${a.days_of_stock_remaining}d</b> left)</li>`).join("") + `</ul>${btn}`;
+  return `<strong>${esc(persona.replace(/_/g, " ").toUpperCase())} Briefing:</strong><ul>` +
+    critical.slice(0, 3).map((a) => `<li><b>${esc(a.item.clinic_name)}</b> &mdash; ${esc(a.item.medicine_name)} (<b>${a.days_of_stock_remaining}d</b> left)</li>`).join("") + `</ul>${btn}`;
 }
 
 function sendAIMessage(text, focusId = null) {
@@ -300,7 +337,18 @@ function sendAIMessage(text, focusId = null) {
 function renderPrompts() {
   const list = PERSONA_PROMPTS[state.persona] || PERSONA_PROMPTS.state_coordinator;
   els.personaPill.textContent = els.persona.options[els.persona.selectedIndex].text.split(" ")[0] + " Mode";
-  els.quickPrompts.innerHTML = list.map((p) => `<button type="button" class="chip" data-prompt="${p.prompt}">${p.label}</button>`).join("");
+  els.quickPrompts.innerHTML = list.map((p) => `<button type="button" class="chip" data-prompt="${esc(p.prompt)}">${esc(p.label)}</button>`).join("");
+}
+
+function applyPreset(name) {
+  document.querySelectorAll(".preset-btn").forEach((b) => b.classList.toggle("active", b.dataset.preset === name));
+  const p = PRESETS[name];
+  if (!p) return;
+  state.simulation = { demand_multiplier: p.demand, lead_time_delay_days: p.delay, cold_chain_disruption: p.cold };
+  els.demandSlider.value = p.demand; els.demandVal.textContent = `${p.demand.toFixed(1)}x`;
+  els.delaySlider.value = p.delay; els.delayVal.textContent = `${p.delay} days`;
+  els.coldCheck.checked = p.cold;
+  refreshDashboard();
 }
 
 els.svgWrap.addEventListener("click", (e) => {
@@ -309,10 +357,24 @@ els.svgWrap.addEventListener("click", (e) => {
   const item = state.items.find((i) => i.id === node.dataset.clinicId);
   if (item) sendAIMessage(`Diagnose ${item.clinic_name}`, item.id);
 });
+els.svgWrap.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const node = e.target.closest(".svg-node");
+  if (!node) return;
+  e.preventDefault();
+  const item = state.items.find((i) => i.id === node.dataset.clinicId);
+  if (item) sendAIMessage(`Diagnose ${item.clinic_name}`, item.id);
+});
 
 els.chatLog.addEventListener("click", (e) => {
   const btn = e.target.closest(".ai-apply-btn");
   if (!btn) return;
+  if (btn.dataset.aiSim) {
+    applyPreset(btn.dataset.aiSim);
+    btn.disabled = true;
+    btn.textContent = "Outbreak Simulation Applied";
+    return;
+  }
   executeTransfer(btn.dataset.aiFrom, btn.dataset.aiTo, Number(btn.dataset.aiQty));
   btn.disabled = true;
   btn.textContent = "Transfer Executed";
@@ -352,16 +414,7 @@ els.persona.addEventListener("change", () => {
 });
 
 document.querySelectorAll(".preset-btn").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
-    btn.classList.add("active");
-    const p = PRESETS[btn.dataset.preset];
-    state.simulation = { demand_multiplier: p.demand, lead_time_delay_days: p.delay, cold_chain_disruption: p.cold };
-    els.demandSlider.value = p.demand; els.demandVal.textContent = `${p.demand.toFixed(1)}x`;
-    els.delaySlider.value = p.delay; els.delayVal.textContent = `${p.delay} days`;
-    els.coldCheck.checked = p.cold;
-    refreshDashboard();
-  });
+  btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
 });
 
 els.demandSlider.addEventListener("input", () => { state.simulation.demand_multiplier = Number(els.demandSlider.value); els.demandVal.textContent = `${state.simulation.demand_multiplier.toFixed(1)}x`; refreshDashboard(); });
