@@ -63,6 +63,30 @@ def test_smart_peer_redistribution_matching():
     assert assessments[0].suggested_transfer_qty > 0
 
 
+def test_email_auth_and_cloud_backup_restore():
+    # Register a new clinic user
+    reg = client.post(
+        "/api/auth/register",
+        json={"email": "clinic.test@medpulse.in", "password": "StrongPass123", "clinic_label": "Test PHC"},
+    )
+    assert reg.status_code == 200
+    token = reg.json()["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+
+    # Unauthenticated backup must fail
+    unauth = client.post("/api/backup/save")
+    assert unauth.status_code == 401
+
+    # Save backup while authenticated
+    save_resp = client.post("/api/backup/save", headers=headers)
+    assert save_resp.status_code == 200
+    assert save_resp.json()["item_count"] >= 5
+
+    # Restore backup while authenticated
+    restore_resp = client.post("/api/backup/restore", headers=headers)
+    assert restore_resp.status_code == 200
+
+
 def test_api_dashboard_transfer_and_assistant():
     dash = client.post("/api/dashboard", json={"demand_multiplier": 1.0, "lead_time_delay_days": 0, "cold_chain_disruption": False})
     assert dash.status_code == 200

@@ -68,3 +68,9 @@ class AssistantQuery(BaseModel):
     message: str = Field(min_length=2, max_length=500)
     persona: PersonaType = PersonaType.STATE_COORDINATOR
     simulation: SimulationParams = Field(default_factory=SimulationParams)
+
+
+class AuthRequest(BaseModel):
+    email: str = Field(min_length=5, max_length=120)
+    password: str = Field(min_length=6, max_length=128)
+    clinic_label: Optional[str] = Field(default="District Health Node", max_length=80)

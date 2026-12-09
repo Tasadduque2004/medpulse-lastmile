@@ -1,10 +1,13 @@
-from fastapi import FastAPI, HTTPException, Request
+from typing import Optional
+from fastapi import FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from app.assistant import ask_prevention_assistant
+from app.auth import AuthAndBackupService
 from app.engine import evaluate_network
 from app.models import (
     AssistantQuery,
+    AuthRequest,
     RestockRequest,
     RiskLevel,
     SimulationParams,
@@ -14,10 +17,18 @@ from app.storage import InventoryRepository
 
 app = FastAPI(
     title="MedPulse AI - Last-Mile Medicine Stockout Prevention",
-    version="1.0.0",
+    version="1.1.0",
 )
 
 repo = InventoryRepository()
+auth_service = AuthAndBackupService(repo)
+
+
+def _extract_user(authorization: Optional[str]) -> Optional[dict]:
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    return auth_service.verify_token(token)
 
 
 @app.middleware("http")
@@ -40,6 +51,54 @@ async def serve_frontend():
 @app.get("/api/health")
 async def health_check():
     return {"status": "healthy", "storage_backend": repo.backend_mode}
+
+
+@app.post("/api/auth/register")
+async def register_user(req: AuthRequest):
+    ok, res = auth_service.register(req.email, req.password, req.clinic_label or "Health Node")
+    if not ok:
+        raise HTTPException(status_code=400, detail=res["detail"])
+    return res
+
+
+@app.post("/api/auth/login")
+async def login_user(req: AuthRequest):
+    ok, res = auth_service.login(req.email, req.password)
+    if not ok:
+        raise HTTPException(status_code=401, detail=res["detail"])
+    return res
+
+
+@app.get("/api/auth/me")
+async def current_user(authorization: Optional[str] = Header(default=None)):
+    user = _extract_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Not authenticated.")
+    backup = auth_service.get_backup_meta(user["email"])
+    return {
+        "email": user["email"],
+        "clinic_label": user["clinic_label"],
+        "last_backup": backup.get("updated_at") if backup else None,
+    }
+
+
+@app.post("/api/backup/save")
+async def save_cloud_backup(authorization: Optional[str] = Header(default=None)):
+    user = _extract_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Please sign in with your email to enable cloud backup.")
+    return auth_service.save_backup(user["email"])
+
+
+@app.post("/api/backup/restore")
+async def restore_cloud_backup(authorization: Optional[str] = Header(default=None)):
+    user = _extract_user(authorization)
+    if not user:
+        raise HTTPException(status_code=401, detail="Please sign in with your email to restore cloud backup.")
+    ok, res = auth_service.restore_backup(user["email"])
+    if not ok:
+        raise HTTPException(status_code=404, detail=res["detail"])
+    return res
 
 
 @app.post("/api/dashboard")
@@ -68,28 +127,29 @@ async def get_dashboard(sim: SimulationParams):
 
 
 @app.post("/api/transfer")
-async def execute_transfer(req: TransferRequest):
-    ok, msg = repo.transfer_stock(
-        req.from_id, req.to_id, req.quantity, req.requested_by_persona.value
-    )
+async def execute_transfer(req: TransferRequest, authorization: Optional[str] = Header(default=None)):
+    user = _extract_user(authorization)
+    actor = f"{req.requested_by_persona.value} ({user['email']})" if user else req.requested_by_persona.value
+    ok, msg = repo.transfer_stock(req.from_id, req.to_id, req.quantity, actor)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
-    return {"message": msg}
+    backup_info = auth_service.save_backup(user["email"]) if user else None
+    return {"message": msg, "backup_synced": bool(backup_info), "last_backup": backup_info["updated_at"] if backup_info else None}
 
 
 @app.post("/api/restock")
-async def execute_restock(req: RestockRequest):
-    ok, msg = repo.restock_item(
-        req.item_id, req.quantity, req.requested_by_persona.value
-    )
+async def execute_restock(req: RestockRequest, authorization: Optional[str] = Header(default=None)):
+    user = _extract_user(authorization)
+    actor = f"{req.requested_by_persona.value} ({user['email']})" if user else req.requested_by_persona.value
+    ok, msg = repo.restock_item(req.item_id, req.quantity, actor)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
-    return {"message": msg}
+    backup_info = auth_service.save_backup(user["email"]) if user else None
+    return {"message": msg, "backup_synced": bool(backup_info), "last_backup": backup_info["updated_at"] if backup_info else None}
 
 
 @app.post("/api/assistant")
 async def query_assistant(payload: AssistantQuery):
     items = repo.list_items()
     assessments = evaluate_network(items, payload.simulation)
-    result = await ask_prevention_assistant(payload.message, payload.persona, assessments)
-    return result
+    return await ask_prevention_assistant(payload.message, payload.persona, assessments)

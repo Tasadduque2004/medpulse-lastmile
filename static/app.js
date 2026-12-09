@@ -1,5 +1,9 @@
 const state = {
   persona: "state_coordinator",
+  token: localStorage.getItem("medpulse_token") || null,
+  email: localStorage.getItem("medpulse_email") || null,
+  lastBackup: localStorage.getItem("medpulse_backup") || null,
+  authMode: "login",
   simulation: {
     demand_multiplier: 1.0,
     lead_time_delay_days: 0,
@@ -22,7 +26,35 @@ const els = {
   chatInput: document.getElementById("chat-input"),
   assistantEngine: document.getElementById("assistant-engine"),
   auditList: document.getElementById("audit-list"),
+  openAuthBtn: document.getElementById("open-auth-btn"),
+  closeAuthBtn: document.getElementById("close-auth-btn"),
+  authModal: document.getElementById("auth-modal"),
+  tabLogin: document.getElementById("tab-login"),
+  tabRegister: document.getElementById("tab-register"),
+  authForm: document.getElementById("auth-form"),
+  authEmail: document.getElementById("auth-email"),
+  authPassword: document.getElementById("auth-password"),
+  authClinic: document.getElementById("auth-clinic"),
+  clinicField: document.getElementById("clinic-field"),
+  authError: document.getElementById("auth-error"),
+  authSubmitBtn: document.getElementById("auth-submit-btn"),
+  demoLoginBtn: document.getElementById("demo-login-btn"),
+  userPill: document.getElementById("user-pill"),
+  userAvatar: document.getElementById("user-avatar"),
+  userEmailLabel: document.getElementById("user-email-label"),
+  logoutBtn: document.getElementById("logout-btn"),
+  syncDot: document.getElementById("sync-dot"),
+  backupTitle: document.getElementById("backup-status-title"),
+  backupSub: document.getElementById("backup-status-sub"),
+  backupNowBtn: document.getElementById("backup-now-btn"),
+  restoreBtn: document.getElementById("restore-btn"),
 };
+
+function authHeaders() {
+  const headers = { "Content-Type": "application/json" };
+  if (state.token) headers["Authorization"] = `Bearer ${state.token}`;
+  return headers;
+}
 
 function showToast(msg) {
   els.toast.textContent = msg;
@@ -30,6 +62,126 @@ function showToast(msg) {
     if (els.toast.textContent === msg) els.toast.textContent = "";
   }, 5000);
 }
+
+function updateAuthUI() {
+  if (state.token && state.email) {
+    els.openAuthBtn.classList.add("hidden");
+    els.userPill.classList.remove("hidden");
+    els.userEmailLabel.textContent = state.email;
+    els.userAvatar.textContent = state.email.charAt(0).toUpperCase();
+    els.syncDot.classList.add("online");
+    els.backupTitle.textContent = `Cloud Backup Active (${state.email})`;
+    els.backupSub.textContent = state.lastBackup
+      ? `Last synced to Firebase Cloud: ${new Date(state.lastBackup).toLocaleString()}`
+      : "Connected! Click 'Backup Now' or execute any stock transfer to auto-backup.";
+    els.backupNowBtn.disabled = false;
+    els.restoreBtn.disabled = false;
+  } else {
+    els.openAuthBtn.classList.remove("hidden");
+    els.userPill.classList.add("hidden");
+    els.syncDot.classList.remove("online");
+    els.backupTitle.textContent = "Cloud Backup Locked (Guest Mode)";
+    els.backupSub.textContent = "Sign in with your email to enable Firebase Cloud Backup & Restore.";
+    els.backupNowBtn.disabled = true;
+    els.restoreBtn.disabled = true;
+  }
+}
+
+function setAuthMode(mode) {
+  state.authMode = mode;
+  els.authError.textContent = "";
+  if (mode === "register") {
+    els.tabRegister.classList.add("active");
+    els.tabLogin.classList.remove("active");
+    els.clinicField.classList.remove("hidden");
+    els.authSubmitBtn.textContent = "Create Account & Enable Cloud Backup";
+  } else {
+    els.tabLogin.classList.add("active");
+    els.tabRegister.classList.remove("active");
+    els.clinicField.classList.add("hidden");
+    els.authSubmitBtn.textContent = "Sign In & Sync Cloud";
+  }
+}
+
+els.openAuthBtn.addEventListener("click", () => els.authModal.classList.remove("hidden"));
+els.closeAuthBtn.addEventListener("click", () => els.authModal.classList.add("hidden"));
+els.tabLogin.addEventListener("click", () => setAuthMode("login"));
+els.tabRegister.addEventListener("click", () => setAuthMode("register"));
+
+async function performAuth(endpoint, payload) {
+  els.authError.textContent = "";
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    els.authError.textContent = data.detail || "Authentication failed.";
+    return;
+  }
+  state.token = data.token;
+  state.email = data.email;
+  state.lastBackup = data.last_backup || null;
+  localStorage.setItem("medpulse_token", state.token);
+  localStorage.setItem("medpulse_email", state.email);
+  if (state.lastBackup) localStorage.setItem("medpulse_backup", state.lastBackup);
+  els.authModal.classList.add("hidden");
+  updateAuthUI();
+  showToast(`Signed in as ${state.email}. Cloud Backup enabled.`);
+}
+
+els.authForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const endpoint = state.authMode === "register" ? "/api/auth/register" : "/api/auth/login";
+  await performAuth(endpoint, {
+    email: els.authEmail.value.trim(),
+    password: els.authPassword.value,
+    clinic_label: els.authClinic.value.trim() || "Last-Mile Health Node",
+  });
+});
+
+els.demoLoginBtn.addEventListener("click", async () => {
+  await performAuth("/api/auth/login", {
+    email: "demo.phc@medpulse.health",
+    password: "MedPulse@2026",
+  });
+});
+
+els.logoutBtn.addEventListener("click", () => {
+  state.token = null;
+  state.email = null;
+  state.lastBackup = null;
+  localStorage.removeItem("medpulse_token");
+  localStorage.removeItem("medpulse_email");
+  localStorage.removeItem("medpulse_backup");
+  updateAuthUI();
+  showToast("Signed out.");
+});
+
+els.backupNowBtn.addEventListener("click", async () => {
+  const res = await fetch("/api/backup/save", { method: "POST", headers: authHeaders() });
+  const data = await res.json();
+  if (res.ok) {
+    state.lastBackup = data.updated_at;
+    localStorage.setItem("medpulse_backup", state.lastBackup);
+    updateAuthUI();
+    showToast(data.message);
+  } else {
+    showToast(data.detail || "Backup failed.");
+  }
+});
+
+els.restoreBtn.addEventListener("click", async () => {
+  const res = await fetch("/api/backup/restore", { method: "POST", headers: authHeaders() });
+  const data = await res.json();
+  if (res.ok) {
+    showToast(data.message);
+    await refreshDashboard();
+  } else {
+    showToast(data.detail || "No backup found yet.");
+  }
+});
 
 async function refreshDashboard() {
   const res = await fetch("/api/dashboard", {
@@ -99,7 +251,7 @@ els.tbody.addEventListener("click", async (e) => {
   if (btn.dataset.transferFrom) {
     const res = await fetch("/api/transfer", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({
         from_id: btn.dataset.transferFrom,
         to_id: btn.dataset.transferTo,
@@ -108,12 +260,17 @@ els.tbody.addEventListener("click", async (e) => {
       }),
     });
     const out = await res.json();
+    if (out.last_backup) {
+      state.lastBackup = out.last_backup;
+      localStorage.setItem("medpulse_backup", state.lastBackup);
+      updateAuthUI();
+    }
     showToast(out.message || out.detail);
     await refreshDashboard();
   } else if (btn.dataset.restockId) {
     const res = await fetch("/api/restock", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({
         item_id: btn.dataset.restockId,
         quantity: Number(btn.dataset.qty),
@@ -121,6 +278,11 @@ els.tbody.addEventListener("click", async (e) => {
       }),
     });
     const out = await res.json();
+    if (out.last_backup) {
+      state.lastBackup = out.last_backup;
+      localStorage.setItem("medpulse_backup", state.lastBackup);
+      updateAuthUI();
+    }
     showToast(out.message || out.detail);
     await refreshDashboard();
   }
@@ -185,5 +347,6 @@ els.coldCheck.addEventListener("change", () => {
   refreshDashboard();
 });
 
+updateAuthUI();
 refreshDashboard();
 sendAssistantMessage("Give me a quick network stockout briefing.");
