@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MedPulse AI | Last-Mile Medicine Stockout Prevention</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Skip to main dashboard</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot" aria-hidden="true"></span>
+      <div>
+        <h1>MedPulse AI</h1>
+        <p class="subtitle">Last-Mile Healthcare Stockout Prevention &amp; Cold-Chain Command</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <div class="persona-box">
+        <label for="persona-select">Active Role</label>
+        <select id="persona-select" aria-label="Select user persona">
+          <option value="state_coordinator">State Emergency Coordinator</option>
+          <option value="cold_chain_officer">District Cold-Chain Officer</option>
+          <option value="phc_pharmacist">Rural PHC Pharmacist</option>
+        </select>
+      </div>
+      <span id="storage-badge" class="badge" aria-live="polite">Connecting...</span>
+    </div>
+  </header>
+
+  <main id="main-content" class="container">
+    <section aria-labelledby="kpi-heading" class="kpi-grid">
+      <h2 id="kpi-heading" class="sr-only">Network Risk Summary</h2>
+      <article class="kpi-card critical">
+        <span class="kpi-label">Critical (&le; 3 Days)</span>
+        <strong id="kpi-critical" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card warning">
+        <span class="kpi-label">Warning (Reorder Zone)</span>
+        <strong id="kpi-warning" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card cold">
+        <span class="kpi-label">Cold-Chain At Risk</span>
+        <strong id="kpi-cold" class="kpi-value">0</strong>
+      </article>
+      <article class="kpi-card healthy">
+        <span class="kpi-label">Healthy Supply</span>
+        <strong id="kpi-healthy" class="kpi-value">0</strong>
+      </article>
+    </section>
+
+    <section class="panel simulator-panel" aria-labelledby="sim-heading">
+      <h2 id="sim-heading">Crisis &amp; Outbreak Scenario Simulator</h2>
+      <div class="sim-controls">
+        <div class="control-group">
+          <label for="demand-slider">Seasonal / Outbreak Demand: <strong id="demand-val">1.0x</strong></label>
+          <input type="range" id="demand-slider" min="0.8" max="2.5" step="0.1" value="1.0" />
+        </div>
+        <div class="control-group">
+          <label for="delay-slider">Monsoon / Road Supply Delay: <strong id="delay-val">0 days</strong></label>
+          <input type="range" id="delay-slider" min="0" max="7" step="1" value="0" />
+        </div>
+        <div class="control-group checkbox-group">
+          <input type="checkbox" id="cold-disruption" />
+          <label for="cold-disruption">Simulate Power / Cold-Chain Disruption</label>
+        </div>
+      </div>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="panel table-panel" aria-labelledby="inventory-heading">
+        <div class="panel-header">
+          <h2 id="inventory-heading">Live Last-Mile Stockout Predictions</h2>
+          <div id="toast-region" class="toast" role="status" aria-live="polite"></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Risk</th>
+                <th scope="col">Clinic &amp; District</th>
+                <th scope="col">Essential Medicine</th>
+                <th scope="col">Stock / ROP</th>
+                <th scope="col">Days Left</th>
+                <th scope="col">Prevention Action</th>
+              </tr>
+            </thead>
+            <tbody id="inventory-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <aside class="panel assistant-panel" aria-labelledby="assistant-heading">
+        <h2 id="assistant-heading">Stockout Prevention AI Assistant</h2>
+        <p id="assistant-engine" class="muted">Persona-aware decision support</p>
+        <div class="quick-prompts">
+          <button type="button" class="chip" data-prompt="Which clinics face critical stockouts in the next 72 hours?">Critical 72h Alerts</button>
+          <button type="button" class="chip" data-prompt="Recommend peer-to-peer stock transfers from surplus hubs.">Smart Transfers</button>
+          <button type="button" class="chip" data-prompt="Check cold-chain vaccine and insulin risk status.">Cold-Chain Triage</button>
+        </div>
+        <div id="chat-log" class="chat-log" aria-live="polite"></div>
+        <form id="chat-form" class="chat-form">
+          <label for="chat-input" class="sr-only">Ask the prevention assistant</label>
+          <input id="chat-input" type="text" placeholder="Ask about stockouts, transfers, or cold-chain..." required />
+          <button type="submit" class="btn-primary">Ask AI</button>
+        </form>
+
+        <h3 class="audit-title">Firebase Audit Trail</h3>
+        <ul id="audit-list" class="audit-list"></ul>
+      </aside>
+    </div>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
