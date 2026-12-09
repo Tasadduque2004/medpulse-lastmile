@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
 </head>
 <body>
   <a href="#main-content" class="skip-link">Skip to dashboard</a>
@@ -32,6 +32,7 @@
     </div>
 
     <div class="header-actions">
+      <div id="weather-pill" class="weather-pill" aria-live="polite">Syncing regional weather...</div>
       <div class="persona-control">
         <label for="persona-select">Context</label>
         <select id="persona-select" aria-label="Select operational role">
@@ -41,11 +42,11 @@
         </select>
       </div>
       <button id="open-add-btn" type="button" class="btn-ghost">+ Log Clinic Stock</button>
+      <button id="auto-rebalance-btn" type="button" class="btn-teal">Auto-Rebalance All</button>
       <button id="export-csv-btn" type="button" class="btn-primary-glow">Export Plan</button>
     </div>
   </header>
 
-  <!-- Add Facility Modal -->
   <div id="add-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-title">
     <div class="modal-card">
       <button id="close-add-btn" type="button" class="modal-close" aria-label="Close modal">&times;</button>
@@ -92,7 +93,6 @@
   </div>
 
   <main id="main-content" class="shell">
-    <!-- Top Metric Strip -->
     <section aria-label="Key Risk Metrics" class="kpi-grid">
       <article class="kpi-card">
         <div class="kpi-head">
@@ -139,7 +139,6 @@
       </article>
     </section>
 
-    <!-- Stress-Test Simulator Bar -->
     <section class="glass-panel sim-panel" aria-labelledby="sim-heading">
       <div class="sim-top">
         <div>
@@ -151,6 +150,7 @@
           <button type="button" class="preset-btn" data-preset="monsoon">Monsoon Blockade</button>
           <button type="button" class="preset-btn" data-preset="outbreak">Dengue Surge</button>
           <button type="button" class="preset-btn" data-preset="blackout">Cold-Chain Outage</button>
+          <button type="button" id="reset-demo-btn" class="preset-btn reset-btn">Reset Demo</button>
         </div>
       </div>
 
@@ -176,10 +176,8 @@
       </div>
     </section>
 
-    <!-- Main Analytical Workspace -->
     <div class="workspace">
       <div class="main-col">
-        <!-- Dual Visual Grid: Network Topology + Stockout Horizon -->
         <div class="visual-grid">
           <section class="glass-panel" aria-labelledby="map-heading">
             <div class="panel-head">
@@ -187,7 +185,11 @@
                 <h2 id="map-heading">Hub-to-PHC Redistribution Topology</h2>
                 <p class="panel-desc">Click any node to diagnose with AI Co-Pilot</p>
               </div>
-              <span class="live-indicator"><i aria-hidden="true"></i> LIVE</span>
+              <div class="legend-row">
+                <span class="leg"><i class="c-crit"></i>Critical</span>
+                <span class="leg"><i class="c-warn"></i>Warning</span>
+                <span class="leg"><i class="c-ok"></i>Hub</span>
+              </div>
             </div>
             <div id="network-svg-wrap" class="network-wrap"></div>
           </section>
@@ -196,14 +198,14 @@
             <div class="panel-head">
               <div>
                 <h2 id="horizon-heading">Days of Stock vs. Lead Time</h2>
-                <p class="panel-desc">Facilities running dry before replenishment</p>
+                <p class="panel-desc">Facilities running dry before replenishment arrives</p>
               </div>
+              <span class="live-indicator"><i aria-hidden="true"></i> LIVE</span>
             </div>
             <div id="horizon-chart" class="horizon-chart" aria-live="polite"></div>
           </section>
         </div>
 
-        <!-- Triage Matrix Table -->
         <section class="glass-panel" aria-labelledby="triage-heading">
           <div class="panel-head">
             <div>
@@ -239,7 +241,6 @@
         </section>
       </div>
 
-      <!-- Right Sticky AI Co-Pilot -->
       <aside class="copilot-col">
         <section class="glass-panel copilot-panel" aria-labelledby="copilot-heading">
           <div class="copilot-head">
@@ -255,7 +256,7 @@
 
           <form id="chat-form" class="chat-input-bar">
             <label for="chat-input" class="sr-only">Ask AI Co-Pilot</label>
-            <input id="chat-input" type="text" placeholder="Ask e.g. 'Plan urgent transfers' or 'Cold-chain risk'..." required />
+            <input id="chat-input" type="text" placeholder="Ask e.g. 'How many days for Nanpara?' or 'Plan transfers'..." required />
             <button type="submit" class="btn-primary-glow">Send</button>
           </form>
         </section>
@@ -263,7 +264,7 @@
         <section class="glass-panel audit-panel" aria-labelledby="audit-heading">
           <div class="panel-head compact">
             <h2 id="audit-heading">Dispatch Ledger</h2>
-            <span class="mono-dim">REAL-TIME</span>
+            <span class="mono-dim">AUDIT TRAIL</span>
           </div>
           <ul id="audit-list" class="audit-feed"></ul>
         </section>
@@ -271,6 +272,6 @@
     </div>
   </main>
 
-  <script src="./app.js?v=5"></script>
+  <script src="./app.js?v=6"></script>
 </body>
 </html>

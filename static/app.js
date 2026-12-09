@@ -19,7 +19,7 @@ const PERSONA_PROMPTS = {
   cold_chain_officer: [
     { label: "2-8C Risk Audit", prompt: "Audit cold-chain insulin, oxytocin and anti-venom risk." },
     { label: "Ice-Lined Dispatch", prompt: "Which cold-chain facilities need urgent transfers?" },
-    { label: "Power Outage Risk", prompt: "What happens if cold-chain disruption hits today?" },
+    { label: "Outage Impact", prompt: "What happens if cold-chain disruption hits today?" },
   ],
   phc_pharmacist: [
     { label: "Clinic Triage", prompt: "Which rural PHC medicines are running out fastest?" },
@@ -39,6 +39,7 @@ const state = {
   persona: "state_coordinator",
   search: "",
   riskFilter: "ALL",
+  weather: { temp: null, rain: 0, summary: "Nominal" },
   items: JSON.parse(localStorage.getItem("medpulse_items_v2") || "null") || structuredClone(SEED_ITEMS),
   logs: JSON.parse(localStorage.getItem("medpulse_logs_v2") || "[]"),
   simulation: { demand_multiplier: 1.0, lead_time_delay_days: 0, cold_chain_disruption: false },
@@ -47,6 +48,7 @@ const state = {
 const els = {
   persona: document.getElementById("persona-select"),
   personaPill: document.getElementById("persona-pill"),
+  weatherPill: document.getElementById("weather-pill"),
   demandSlider: document.getElementById("demand-slider"),
   demandVal: document.getElementById("demand-val"),
   delaySlider: document.getElementById("delay-slider"),
@@ -68,11 +70,27 @@ const els = {
   closeAddBtn: document.getElementById("close-add-btn"),
   addModal: document.getElementById("add-modal"),
   addForm: document.getElementById("add-form"),
+  autoRebalanceBtn: document.getElementById("auto-rebalance-btn"),
+  resetDemoBtn: document.getElementById("reset-demo-btn"),
   exportCsvBtn: document.getElementById("export-csv-btn"),
 };
 
 function esc(str) {
   return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+}
+
+async function fetchLiveWeather() {
+  try {
+    const res = await fetch("https://api.open-meteo.com/v1/forecast?latitude=27.13&longitude=81.20&current=temperature_2m,precipitation");
+    const data = await res.json();
+    const temp = data.current?.temperature_2m ?? 26;
+    const rain = data.current?.precipitation ?? 0;
+    const riskNote = rain > 1.5 ? "Monsoon Delay Risk" : temp > 32 ? "Heat Cold-Chain Alert" : "Clear Corridor";
+    state.weather = { temp, rain, summary: riskNote };
+    els.weatherPill.textContent = `UP Belt: ${temp}°C • ${rain}mm rain (${riskNote})`;
+  } catch (_) {
+    els.weatherPill.textContent = "UP Belt: Telemetry Nominal";
+  }
 }
 
 function evaluateNetwork(items, sim) {
@@ -136,10 +154,10 @@ function showToast(msg) {
   setTimeout(() => { if (els.toast.textContent === msg) els.toast.textContent = ""; }, 4500);
 }
 
-function executeTransfer(fromId, toId, qty) {
+function executeTransfer(fromId, toId, qty, silent = false) {
   const src = state.items.find((i) => i.id === fromId);
   const dst = state.items.find((i) => i.id === toId);
-  if (!src || !dst || src.current_stock < qty) return;
+  if (!src || !dst || src.current_stock < qty) return false;
   src.current_stock -= qty;
   dst.current_stock += qty;
   state.logs.push({
@@ -147,35 +165,44 @@ function executeTransfer(fromId, toId, qty) {
     from_clinic: src.clinic_name, to_clinic: dst.clinic_name, actor: state.persona,
   });
   saveState();
-  showToast(`Rebalanced ${qty} ${src.unit} of ${src.medicine_name} to ${dst.clinic_name}.`);
-  refreshDashboard();
+  if (!silent) {
+    showToast(`Rebalanced ${qty} ${src.unit} of ${src.medicine_name} to ${dst.clinic_name}.`);
+    refreshDashboard();
+  }
+  return true;
 }
 
 function renderNetworkSVG(assessments) {
   const colors = { CRITICAL: "#f43f5e", WARNING: "#f59e0b", HEALTHY: "#10b981" };
   const byId = Object.fromEntries(assessments.map((a) => [a.item.id, a]));
+  let grid = "";
+  for (let x = 36; x < 360; x += 36) grid += `<line x1="${x}" y1="0" x2="${x}" y2="205" stroke="rgba(148,163,184,0.06)" />`;
+  for (let y = 34; y < 205; y += 34) grid += `<line x1="0" y1="${y}" x2="360" y2="${y}" stroke="rgba(148,163,184,0.06)" />`;
+
   let lines = "";
   assessments.forEach((a) => {
     if (a.suggested_donor_id && byId[a.suggested_donor_id]) {
       const d = byId[a.suggested_donor_id];
       const x1 = (d.item.x || 25) * 3.4; const y1 = (d.item.y || 50) * 1.9;
       const x2 = (a.item.x || 75) * 3.4; const y2 = (a.item.y || 50) * 1.9;
-      lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.75" />`;
+      lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="4 4" opacity="0.8" />`;
     }
   });
   const nodes = assessments.map((a, idx) => {
     const cx = (a.item.x || (20 + (idx * 17) % 70)) * 3.4;
     const cy = (a.item.y || (20 + (idx * 29) % 70)) * 1.9;
     const c = colors[a.risk_level];
+    const pulse = a.risk_level === "CRITICAL" ? `<circle cx="${cx}" cy="${cy}" r="11" fill="none" stroke="${c}" stroke-width="1.4" class="pulse-ring" />` : "";
     const shortName = esc(a.item.clinic_name.split(" ")[0]);
     return `
       <g class="svg-node" data-clinic-id="${esc(a.item.id)}" tabindex="0" role="button" aria-label="Diagnose ${esc(a.item.clinic_name)}">
-        <circle cx="${cx}" cy="${cy}" r="11" fill="${c}" fill-opacity="0.18" stroke="${c}" stroke-width="1.8" />
-        <circle cx="${cx}" cy="${cy}" r="4" fill="${c}" />
-        <text x="${cx}" y="${cy + 21}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="Inter, sans-serif" font-weight="600">${shortName}</text>
+        ${pulse}
+        <circle cx="${cx}" cy="${cy}" r="10" fill="${c}" fill-opacity="0.18" stroke="${c}" stroke-width="1.8" />
+        <circle cx="${cx}" cy="${cy}" r="3.8" fill="${c}" />
+        <text x="${cx}" y="${cy + 20}" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="Inter, sans-serif" font-weight="600">${shortName}</text>
       </g>`;
   }).join("");
-  els.svgWrap.innerHTML = `<svg viewBox="0 0 360 205" role="img" aria-label="Interactive supply network topology">${lines}${nodes}</svg>`;
+  els.svgWrap.innerHTML = `<svg viewBox="0 0 360 205" role="img" aria-label="Interactive supply network topology">${grid}${lines}${nodes}</svg>`;
 }
 
 function renderHorizonChart(assessments) {
@@ -218,7 +245,14 @@ function renderTable(assessments) {
         <td><span class="pill pill-${a.risk_level}">${a.risk_level}</span></td>
         <td><strong>${esc(item.clinic_name)}</strong><span class="sub-meta">${esc(item.district)} &bull; ${item.distance_km_from_hub} km</span></td>
         <td><strong>${esc(item.medicine_name)}</strong><br/>${cold}</td>
-        <td><span class="mono"><strong>${item.current_stock}</strong> ${esc(item.unit)}</span><span class="sub-meta">ROP ${a.dynamic_reorder_point} &bull; ${a.adjusted_daily_burn}/d</span></td>
+        <td>
+          <div class="stock-edit">
+            <button type="button" class="btn-tiny" data-adj-id="${esc(item.id)}" data-delta="-5" aria-label="Decrease stock by 5">-</button>
+            <span class="mono"><strong>${item.current_stock}</strong> ${esc(item.unit)}</span>
+            <button type="button" class="btn-tiny" data-adj-id="${esc(item.id)}" data-delta="5" aria-label="Increase stock by 5">+</button>
+          </div>
+          <span class="sub-meta">ROP ${a.dynamic_reorder_point} &bull; ${a.adjusted_daily_burn}/d</span>
+        </td>
         <td><span class="mono"><strong>${a.days_of_stock_remaining}d</strong></span></td>
         <td><div class="act-group">${acts}</div></td>
       </tr>`;
@@ -246,8 +280,6 @@ function refreshDashboard() {
 
 function buildAIResponse(query, persona, assessments, focusId = null) {
   const q = query.toLowerCase();
-
-  // 1. Direct Facility / Medicine Entity Recognition
   const matchedEntity = focusId
     ? assessments.find((x) => x.item.id === focusId)
     : assessments.find((a) =>
@@ -263,24 +295,22 @@ function buildAIResponse(query, persona, assessments, focusId = null) {
       : "";
     return `<strong>Facility Diagnosis: ${esc(a.item.clinic_name)}</strong><ul>` +
       `<li>Medicine: <b>${esc(a.item.medicine_name)}</b> (${a.item.cold_chain_required ? "2&ndash;8&deg;C Cold-Chain" : "Ambient"})</li>` +
-      `<li>Status: <b>${a.risk_level}</b> &mdash; <b>${a.days_of_stock_remaining}d</b> stock vs <b>${a.effective_lead_time_days}d</b> lead time</li>` +
-      `<li>Stock: ${a.item.current_stock} ${esc(a.item.unit)} | Dynamic ROP: ${a.dynamic_reorder_point} | Burn: ${a.adjusted_daily_burn}/d</li>` +
-      (a.suggested_donor_clinic ? `<li>Recommended Match: Pull <b>${a.suggested_transfer_qty}</b> from <b>${esc(a.suggested_donor_clinic)}</b></li>` : `<li>Recommended Depot Order: <b>+${a.recommended_order_qty} ${esc(a.item.unit)}</b></li>`) +
+      `<li>Status: <b>${a.risk_level}</b> &mdash; <b>${a.days_of_stock_remaining}d</b> stock vs <b>${a.effective_lead_time_days}d</b> lead</li>` +
+      `<li>Stock: ${a.item.current_stock} ${esc(a.item.unit)} | ROP: ${a.dynamic_reorder_point} | Burn: ${a.adjusted_daily_burn}/d</li>` +
+      (a.suggested_donor_clinic ? `<li>Best Match: Pull <b>${a.suggested_transfer_qty}</b> from <b>${esc(a.suggested_donor_clinic)}</b></li>` : `<li>Depot Reorder: <b>+${a.recommended_order_qty} ${esc(a.item.unit)}</b></li>`) +
       `</ul>${btn}`;
   }
 
-  // 2. What-if Surge / Delay Simulation Reasoning
   if (q.includes("double") || q.includes("surge") || q.includes("2x") || q.includes("delay") || q.includes("monsoon") || q.includes("what if")) {
     const sim2x = { demand_multiplier: 2.0, lead_time_delay_days: 3, cold_chain_disruption: state.simulation.cold_chain_disruption };
     const projected = evaluateNetwork(state.items, sim2x);
     const crit2x = projected.filter((a) => a.risk_level === "CRITICAL");
     return `<strong>Predictive Surge Simulation (2.0x Demand + 3d Delay):</strong><ul>` +
-      `<li>Critical facilities jump to <b>${crit2x.length}</b> (most vulnerable: <b>${esc(crit2x[0]?.item.clinic_name || "None")}</b>).</li>` +
-      `<li>Pre-emptive buffer rebalancing is advised before monsoon/outbreak onset.</li></ul>` +
+      `<li>Critical facilities rise to <b>${crit2x.length}</b> (highest risk: <b>${esc(crit2x[0]?.item.clinic_name || "None")}</b>).</li>` +
+      `<li>Weather Telemetry: <b>${esc(state.weather.summary)}</b>.</li></ul>` +
       `<button type="button" class="ai-apply-btn" data-ai-sim="outbreak">Apply Outbreak Surge to Dashboard</button>`;
   }
 
-  // 3. Formula / Logic Explanation
   if (q.includes("logic") || q.includes("formula") || q.includes("how") || q.includes("rop")) {
     return `<strong>Decision Engine Logic:</strong><ul>` +
       `<li><b>Adjusted Burn:</b> Daily Usage &times; Surge (${state.simulation.demand_multiplier}x) &times; Cold-Chain Penalty</li>` +
@@ -351,6 +381,26 @@ function applyPreset(name) {
   refreshDashboard();
 }
 
+els.autoRebalanceBtn.addEventListener("click", () => {
+  const assessments = evaluateNetwork(state.items, state.simulation);
+  let count = 0;
+  assessments.forEach((a) => {
+    if (a.suggested_donor_id && a.suggested_transfer_qty > 0) {
+      if (executeTransfer(a.suggested_donor_id, a.item.id, a.suggested_transfer_qty, true)) count++;
+    }
+  });
+  refreshDashboard();
+  showToast(count ? `Auto-rebalanced ${count} critical supply routes!` : "All eligible peer routes are already balanced.");
+});
+
+els.resetDemoBtn.addEventListener("click", () => {
+  state.items = structuredClone(SEED_ITEMS);
+  state.logs = [];
+  saveState();
+  applyPreset("normal");
+  showToast("Reset to baseline clinical telemetry.");
+});
+
 els.svgWrap.addEventListener("click", (e) => {
   const node = e.target.closest(".svg-node");
   if (!node) return;
@@ -383,7 +433,13 @@ els.chatLog.addEventListener("click", (e) => {
 els.tbody.addEventListener("click", (e) => {
   const btn = e.target.closest("button");
   if (!btn) return;
-  if (btn.dataset.transferFrom) {
+  if (btn.dataset.adjId) {
+    const item = state.items.find((i) => i.id === btn.dataset.adjId);
+    if (!item) return;
+    item.current_stock = Math.max(0, item.current_stock + Number(btn.dataset.delta));
+    saveState();
+    refreshDashboard();
+  } else if (btn.dataset.transferFrom) {
     executeTransfer(btn.dataset.transferFrom, btn.dataset.transferTo, Number(btn.dataset.qty));
   } else if (btn.dataset.restockId) {
     const qty = Number(btn.dataset.qty);
@@ -413,7 +469,7 @@ els.persona.addEventListener("change", () => {
   sendAIMessage("Give me my updated role priorities.");
 });
 
-document.querySelectorAll(".preset-btn").forEach((btn) => {
+document.querySelectorAll(".preset-btn[data-preset]").forEach((btn) => {
   btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
 });
 
@@ -461,6 +517,7 @@ els.exportCsvBtn.addEventListener("click", () => {
   a.click();
 });
 
+fetchLiveWeather();
 renderPrompts();
 refreshDashboard();
 sendAIMessage("Give me an urgent stockout briefing.");
